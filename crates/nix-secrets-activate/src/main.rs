@@ -418,9 +418,9 @@ fn main() -> Result<()> {
                     run_systemctl(Verb::TryRestart, &restart)?;
                     run_systemctl(Verb::TryReloadOrRestart, &reload)?;
                 } else {
-                    let base_dir = Path::new("/run/nixos/activation");
+                    let base_dir = Path::new("/run/nixos");
                     append_units(&restart, &base_dir.join("activation-restart-list"))?;
-                    append_units(&restart, &base_dir.join("activation-reload-list"))?;
+                    append_units(&reload, &base_dir.join("activation-reload-list"))?;
                 }
                 stage = ActivationStage::DeleteOldGenerations;
             }

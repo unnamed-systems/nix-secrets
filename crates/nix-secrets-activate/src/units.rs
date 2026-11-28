@@ -69,13 +69,8 @@ pub fn append_units<S: ::std::hash::BuildHasher>(
             .collect::<Vec<_>>()
             .join(", ")
     );
-    if let Some(parent) = path.parent() {
-        match fs::metadata(parent) {
-            Ok(_) => {}
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
-            Err(e) => return Err(e),
-        }
-    }
+
+    path.parent().map_or(Ok(()), fs::create_dir_all)?;
 
     let file = OpenOptions::new()
         .create(true)
