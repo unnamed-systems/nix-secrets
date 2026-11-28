@@ -5,7 +5,7 @@
   ...
 }:
 pkgs.testers.runNixOSTest {
-  name = "triggers";
+  name = "triggersSystemd";
 
   nodes.machine = {
     imports = [
@@ -27,12 +27,6 @@ pkgs.testers.runNixOSTest {
       secrets.regular = {
         placeholder = "regular";
         isSymlink = false;
-        reloadUnits = [ "trigger-reload.service" ];
-        restartUnits = [ "trigger-restart.service" ];
-      };
-
-      templates.text = {
-        content = "template";
         reloadUnits = [ "trigger-reload.service" ];
         restartUnits = [ "trigger-restart.service" ];
       };
@@ -66,7 +60,6 @@ pkgs.testers.runNixOSTest {
 
     password_path = ${builtins.toJSON nodes.machine.security.nix-secrets.secrets.password.path}
     regular_path = ${builtins.toJSON nodes.machine.security.nix-secrets.secrets.regular.path}
-    template_path = ${builtins.toJSON nodes.machine.security.nix-secrets.templates.text.path}
 
     def clear_triggers():
       machine.succeed("rm -f /tmp/reload-triggered /tmp/restart-triggered")
@@ -86,7 +79,6 @@ pkgs.testers.runNixOSTest {
     machine.succeed(activate)
     machine.succeed(f"test -f {shlex.quote(password_path)}")
     machine.succeed(f"test -f {shlex.quote(regular_path)}")
-    machine.succeed(f"test -f {shlex.quote(template_path)}")
     assert_triggers(True, "missing paths")
 
     clear_triggers()
