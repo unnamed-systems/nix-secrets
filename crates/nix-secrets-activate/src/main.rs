@@ -259,7 +259,16 @@ fn main() -> Result<()> {
                         manifest.use_placeholders,
                     )?;
 
-                    if secret_changed(secret, &decrypted, &secret.path).unwrap_or(true) {
+                    if linkable_changed(
+                        &secret.path,
+                        &secret.owner,
+                        &secret.group,
+                        &secret.mode,
+                        secret.is_symlink,
+                        &decrypted,
+                    )
+                    .unwrap_or(true)
+                    {
                         reload.extend(secret.reload_units.clone());
                         restart.extend(secret.restart_units.clone());
                     }
@@ -306,6 +315,20 @@ fn main() -> Result<()> {
                     })?;
                     trace!("Replacing secret hashes");
                     let raw_content = replace_template_keys(&hashes, &content)?;
+
+                    if linkable_changed(
+                        &template.path,
+                        &template.owner,
+                        &template.group,
+                        &template.mode,
+                        template.is_symlink,
+                        &raw_content,
+                    )
+                    .unwrap_or(true)
+                    {
+                        reload.extend(template.reload_units.clone());
+                        restart.extend(template.restart_units.clone());
+                    }
 
                     let generation_dst_location = deploy_linkable_ramfs(
                         &templates_generation_dir,
@@ -460,36 +483,39 @@ pub fn rename_exchange<Fd: AsFd>(
     }
 }
 
-fn secret_changed(
-    new_secret: &Secret,
+fn linkable_changed(
+    path: &Path,
+    owner: &OwnerOrGroup,
+    group: &OwnerOrGroup,
+    mode: &str,
+    is_symlink: bool,
     new_contents: &Zeroizing<Vec<u8>>,
-    old_path: &Path,
 ) -> Result<bool> {
-    let old_is_symlink = match fs::symlink_metadata(old_path) {
+    let old_is_symlink = match fs::symlink_metadata(path) {
         Ok(m) => m.file_type().is_symlink(),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(true),
         Err(e) => {
             return Err(e)
-                .wrap_err_with(|| format!("Failed to get metadata: `{}`", old_path.display()));
+                .wrap_err_with(|| format!("Failed to get metadata: `{}`", path.display()));
         }
     };
 
-    if new_secret.is_symlink != old_is_symlink {
+    if is_symlink != old_is_symlink {
         return Ok(true);
     }
 
-    let meta = fs::metadata(old_path)
-        .wrap_err_with(|| format!("Failed to get metadata: `{}`", old_path.display()))?;
+    let meta = fs::metadata(path)
+        .wrap_err_with(|| format!("Failed to get metadata: `{}`", path.display()))?;
 
-    let expected_user_id = new_secret.owner.get_uid()?.as_raw();
-    let expected_group_id = new_secret.group.get_gid()?.as_raw();
+    let expected_user_id = owner.get_uid()?.as_raw();
+    let expected_group_id = group.get_gid()?.as_raw();
     if meta.uid() != expected_user_id || meta.gid() != expected_group_id {
         return Ok(true);
     }
 
     if !old_is_symlink {
-        let expected_mode = u32::from_str_radix(new_secret.mode.trim_start_matches("0o"), 8)
-            .wrap_err_with(|| format!("Invalid secret mode: `{}`", new_secret.mode))?;
+        let expected_mode = u32::from_str_radix(mode.trim_start_matches("0o"), 8)
+            .wrap_err_with(|| format!("Invalid secret mode: `{mode}`"))?;
         let old_mode = meta.permissions().mode() & 0o7777;
         if old_mode != expected_mode {
             return Ok(true);
@@ -497,8 +523,7 @@ fn secret_changed(
     }
 
     let old_contents = Zeroizing::new(
-        fs::read(old_path)
-            .wrap_err_with(|| format!("Failed to read secret: `{}`", old_path.display()))?,
+        fs::read(path).wrap_err_with(|| format!("Failed to read secret: `{}`", path.display()))?,
     );
     Ok(old_contents != *new_contents)
 }
