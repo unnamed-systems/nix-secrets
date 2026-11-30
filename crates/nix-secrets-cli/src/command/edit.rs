@@ -81,9 +81,22 @@ impl CommandTrait for EditCommand {
         trace!("Using editor: {}", editor);
 
         let manifest = utils::eval_manifest(root, &ManifestOptions::default())?;
+
+        let secret = manifest
+            .secrets
+            .into_iter()
+            .find(|s| s.name.eq(&self.name))
+            .ok_or_else(|| {
+                eyre!(
+                    "Secret `{}` is not present in the Nix configuration",
+                    self.name
+                )
+            })?;
+
         let storage_path = root
             .storage
             .as_ref()
+            .or(secret.storage_path.as_ref())
             .or(manifest.storage_path.as_ref())
             .ok_or_eyre("No storage path provided")?;
 
@@ -93,17 +106,6 @@ impl CommandTrait for EditCommand {
                 storage_path.display()
             );
         }
-
-        let secret = manifest
-            .secrets
-            .iter()
-            .find(|s| s.name.eq(&self.name))
-            .ok_or_else(|| {
-                eyre!(
-                    "Secret `{}` is not present in the Nix configuration",
-                    self.name
-                )
-            })?;
 
         if !check_secret_name(&secret.name) {
             bail!(
