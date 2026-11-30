@@ -128,6 +128,8 @@ pub struct Secret {
     pub is_identity: bool,
     pub restart_units: Vec<String>,
     pub reload_units: Vec<String>,
+    pub storage: Option<PathBuf>,
+    pub storage_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Hash)]
