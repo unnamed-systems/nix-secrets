@@ -59,6 +59,8 @@ in
               isSymlink
               reloadUnits
               restartUnits
+              storage
+              storagePath
               ;
 
             generator =
