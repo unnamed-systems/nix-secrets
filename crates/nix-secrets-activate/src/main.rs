@@ -543,7 +543,12 @@ fn decrypt_secret(
         return Ok(Zeroizing::new(placeholder_contents.into_bytes()));
     }
 
-    let path_str = storage
+    let secret_storage = secret
+        .storage
+        .clone()
+        .unwrap_or_else(|| storage.to_path_buf());
+
+    let path_str = secret_storage
         .join(&secret.name)
         .append_extension(SECRETS_EXTENSION)
         .into_os_string()
