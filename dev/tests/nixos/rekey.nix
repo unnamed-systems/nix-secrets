@@ -32,7 +32,7 @@ pkgs.testers.runNixOSTest (_: {
     ).strip()
 
     machine.succeed(
-      "nix-secrets -f ${shared}#shared rekey --storage /tmp/rekey-storage"
+      "nix-secrets -f ${shared}#shared rekey --storage /tmp/rekey-storage --all"
     )
 
     hash_after = machine.succeed("sha256sum /tmp/rekey-storage/password.enc").strip().split()[0]
