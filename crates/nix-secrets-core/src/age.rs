@@ -12,7 +12,7 @@ use age::{
         UiCallbacks,
         file_io::{InputReader, OutputFormat, OutputWriter},
     },
-    plugin,
+    plugin, pq,
     secrecy::zeroize::Zeroizing,
     ssh, x25519,
 };
@@ -131,13 +131,18 @@ where
     Ok(())
 }
 
+#[allow(deprecated, reason = "We still support legacy keypairs")]
 fn parse_recipient(
     s: &str,
     recipients: &mut Vec<Box<dyn age::Recipient + Send>>,
     plugin_recipients: &mut Vec<plugin::Recipient>,
 ) -> Result<()> {
-    if let Ok(pk) = s.parse::<x25519::Recipient>() {
-        trace!("Parsed a native age recipient");
+    if let Ok(pk) = s.parse::<pq::Recipient>() {
+        trace!("Parsed a native post-quantum age recipient");
+        recipients.push(Box::new(pk));
+        Ok(())
+    } else if let Ok(pk) = s.parse::<x25519::Recipient>() {
+        trace!("Parsed a native legacy age recipient");
         recipients.push(Box::new(pk));
         Ok(())
     } else if let Some(pk) = { s.parse::<ssh::Recipient>().ok().map(Box::new) } {

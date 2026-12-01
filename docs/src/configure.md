@@ -266,27 +266,3 @@ Your generators can also reference existing ones:
     };
 }
 ```
-
-# A note for using post-quantum secrets
-
-Due to the [rage](https://github.com/str4d/rage) library not supporting post-quantum encryption natively yet (as of writing, `nix-secrets` uses rage v0.12.1), you have to use the `age` package and the `age-plugin-pq` plugin.
-
-Add the `age` package to `extraPackages`:
-
-```nix
-{ pkgs, ... }: {
-  security.nix-secrets = {
-    extraPackages = with pkgs; [age];
-  };
-}
-```
-
-Then, convert your secrets to the `age-plugin-pq` format. This is required until `rage` supports post-quantum keys. The public keys remains unchanged.
-
-```bash
-echo "AGE-SECRET-KEY-PQ-10FQNUZZCAG78VJM4H5DGHNGYM3YZTN3YFG2YEJG8LUVTDW9XASAQJXUA86" | age-plugin-pq -identity
-```
-
-Sorry for the inconvenience.
-
-Also note that you can **not** mix post-quantum recipients with regular ones, per age design.
