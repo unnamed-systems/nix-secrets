@@ -19,10 +19,10 @@ pkgs.testers.runNixOSTest (_: {
       lines = content.splitlines()
       assert any(l.startswith("# created:") for l in lines), "missing created timestamp"
       assert sum(l.startswith("# public key: age1") for l in lines) == 1, "expected exactly 1 public key"
-      assert sum(l.startswith("AGE-SECRET-KEY-1") for l in lines) == 1, "expected exactly 1 secret key"
+      assert sum(l.startswith("AGE-SECRET-KEY-PQ-1") for l in lines) == 1, "expected exactly 1 secret key"
 
     def secret_key(content):
-      return next(l for l in content.splitlines() if l.startswith("AGE-SECRET-KEY-1"))
+      return next(l for l in content.splitlines() if l.startswith("AGE-SECRET-KEY-PQ-1"))
 
     output = machine.succeed("mktemp -d").strip()
 
