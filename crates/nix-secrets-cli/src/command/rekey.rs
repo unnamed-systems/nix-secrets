@@ -25,8 +25,12 @@ use clap::Parser;
 /// Rekey all or selected encrypted secrets
 pub struct RekeyCommand {
     /// Secrets to rekey (rekeys all secrets when empty)
-    #[arg(value_name = "SECRET", add = ArgValueCompleter::new(|v: &std::ffi::OsStr| utils::complete_secrets(v, false)))]
+    #[arg(value_name = "SECRET", add = ArgValueCompleter::new(|v: &std::ffi::OsStr| utils::complete_secrets(v, false)), conflicts_with = "all", required_unless_present = "all")]
     secrets: Vec<String>,
+
+    /// Rekey all secrets
+    #[arg(short = 'a', long)]
+    all: bool,
 }
 
 impl CommandTrait for RekeyCommand {
@@ -37,7 +41,7 @@ impl CommandTrait for RekeyCommand {
         let secrets: Vec<Secret> = manifest
             .secrets
             .into_iter()
-            .filter(|s| requested.remove(&s.name) || self.secrets.is_empty())
+            .filter(|s| requested.remove(&s.name) || self.all)
             .collect();
 
         if let Some(missing) = self.secrets.iter().find(|name| requested.contains(name)) {
@@ -46,7 +50,7 @@ impl CommandTrait for RekeyCommand {
 
         ensure!(
             !secrets.is_empty(),
-            "No secrets to rekey (use --all to rekey all secrets)"
+            "No secrets found in the Nix configuration to rekey"
         );
 
         let secret_paths: HashMap<&Secret, String> = secrets
