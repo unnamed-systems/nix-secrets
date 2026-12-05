@@ -5,7 +5,7 @@ let
   mkCheck =
     secret_attr: secret:
     let
-      encPath = cfg.storage + "/${secret.name}.enc";
+      encPath = (if !isNull secret.storage then secret.storage else cfg.storage) + "/${secret.name}.enc";
       generatorHint = lib.optionalString (
         secret.generator != null
       ) " Generate it with `nix-secrets regenerate '${secret.name}'`.";

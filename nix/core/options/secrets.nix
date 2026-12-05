@@ -142,6 +142,35 @@ let
           example = true;
         };
 
+        storage = lib.mkOption {
+          description = ''
+            Secret-specific storage. Overrides global storage location.
+
+            See `security.nix-secrets.storage` for usage.
+          '';
+          default = null;
+          type = lib.types.nullOr lib.types.path;
+          example = lib.literalExpression "inputs.my-secrets + /anotherstorage/";
+        };
+
+        storagePath = lib.mkOption {
+          description = ''
+            Secret-specific storage path used by the nix-secrets CLI.
+
+            The path must be absolute and outside of the Nix store.
+
+            When set, the CLI does not require the `--storage` argument.
+          '';
+          type = lib.types.nullOr (
+            lib.types.pathWith {
+              inStore = false;
+              absolute = true;
+            }
+          );
+          default = null;
+          example = "/etc/nixos/secrets/anotherstorage";
+        };
+
         # Templating
         templateKey = lib.mkOption {
           description = ''

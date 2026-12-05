@@ -81,18 +81,6 @@ impl CommandTrait for EditCommand {
         trace!("Using editor: {}", editor);
 
         let manifest = utils::eval_manifest(root, &ManifestOptions::default())?;
-        let storage_path = root
-            .storage
-            .as_ref()
-            .or(manifest.storage_path.as_ref())
-            .ok_or_eyre("No storage path provided")?;
-
-        if !storage_path.is_dir() {
-            bail!(
-                "Storage path `{}` is not a directory",
-                storage_path.display()
-            );
-        }
 
         let secret = manifest
             .secrets
@@ -104,6 +92,20 @@ impl CommandTrait for EditCommand {
                     self.name
                 )
             })?;
+
+        let storage_path = root
+            .storage
+            .as_ref()
+            .or(secret.storage_path.as_ref())
+            .or(manifest.storage_path.as_ref())
+            .ok_or_eyre("No storage path provided")?;
+
+        if !storage_path.is_dir() {
+            bail!(
+                "Storage path `{}` is not a directory",
+                storage_path.display()
+            );
+        }
 
         if !check_secret_name(&secret.name) {
             bail!(
