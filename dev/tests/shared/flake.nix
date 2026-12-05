@@ -1,7 +1,7 @@
 {
   description = "TODO";
 
-  inputs.nix-secrets.url = "path:../../.";
+  inputs.nix-secrets.url = "path:../../../.";
 
   outputs = { nix-secrets, ... }: {
     nixosConfigurations = {
