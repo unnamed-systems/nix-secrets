@@ -15,6 +15,10 @@
           tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 16; echo "-pa$$w0rd"
         '';
       };
+      otherpassword = {
+        storage = ./otherstorage;
+        generator = "alnum";
+      };
       passwordForUsers = {
         neededForUsers = true;
       };
