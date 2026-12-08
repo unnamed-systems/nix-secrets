@@ -53,7 +53,7 @@ impl CommandTrait for RekeyCommand {
             "No secrets found in the Nix configuration to rekey"
         );
 
-        let secret_paths: HashMap<&Secret, String> = secrets
+        let mut secret_paths: HashMap<&Secret, String> = secrets
             .iter()
             .map(|s| {
                 if !check_secret_name(&s.name) {
@@ -122,7 +122,7 @@ impl CommandTrait for RekeyCommand {
         #[expect(clippy::iter_over_hash_type, reason = "We don't care about order here")]
         for (secret, rekey) in rekeyed {
             let mut writer = OutputWriter::new(
-                secret_paths.get(secret).cloned(),
+                secret_paths.remove(secret),
                 true,
                 OutputFormat::Text,
                 0o644,
