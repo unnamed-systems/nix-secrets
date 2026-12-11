@@ -1,0 +1,67 @@
+{%- set system = "aarch64-darwin" if host == "nix-darwin" else "x86_64-linux" -%}
+{%- set output =
+  "nixosConfigurations.nixos" if host == "nixos" else
+  "darwinConfigurations.darwin" if host == "nix-darwin" else
+  "homeConfigurations.user" if host == "home-manager" else
+  "ERROR"
+-%}
+{%- set system_fn =
+  "inputs.nixpkgs.lib.nixosSystem" if host == "nixos" else
+  "inputs.nix-darwin.lib.darwinSystem" if host == "nix-darwin" else
+  "inputs.home-manager.lib.homeManagerConfiguration" if host == "home-manager" else
+  "ERROR"
+-%}
+{%- set integration =
+  "inputs.home-manager.nixosModules.home-manager" if profile == "home-manager" and host == "nixos" else
+  "inputs.home-manager.darwinModules.home-manager" if profile == "home-manager" and host == "nix-darwin" else
+  "inputs.hjem.nixosModules.default" if profile == "hjem" and host == "nixos" else
+  "inputs.hjem.darwinModules.default" if profile == "hjem" and host == "nix-darwin" else
+  ""
+-%}
+{
+  description = "nix-secrets configuration";
+
+  inputs = {
+    nixpkgs.url = "{{ urls.nixpkgs }}";
+    {% if host == "nix-darwin" %}
+      nix-darwin = {
+        url = "{{ urls.nix_darwin }}";
+        inputs.nixpkgs.follows = "nixpkgs";
+      };
+    {% endif %}
+    {% if profile == "home-manager" %}
+      home-manager = {
+        url = "{{ urls.home_manager }}";
+        inputs.nixpkgs.follows = "nixpkgs";
+      };
+    {% elif profile == "hjem" %}
+      hjem = {
+        url = "{{ urls.hjem }}";
+        inputs.nixpkgs.follows = "nixpkgs";
+      };
+    {% endif %}
+
+    nix-secrets = {
+      url = "{{ urls.nix_secrets }}";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = inputs: {
+    {{ output }} = {{ system_fn }} {
+      {% if host == "home-manager" %}
+        pkgs = inputs.nixpkgs.legacyPackages."{{ system }}";
+        extraSpecialArgs = { inherit inputs; };
+      {% else %}
+        system = "{{ system }}";
+        specialArgs = { inherit inputs; };
+      {% endif %}
+      modules = [
+        ./{{ config_file }}
+        {% if integration %}
+          {{ integration }}
+        {% endif %}
+      ];
+    };
+  };
+}

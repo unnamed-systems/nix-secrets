@@ -55,6 +55,24 @@
         nix-secrets = ./nix/hjem/default.nix;
       };
 
+      templates =
+        lib.concatMapAttrs
+          (
+            mode: _:
+            lib.mapAttrs' (
+              variant: _:
+              lib.nameValuePair "${mode}-${variant}" {
+                description = "nix-secrets ${variant} template (${mode})";
+                path = ./templates/${mode}/${variant};
+              }
+            ) (builtins.readDir (./templates/${mode}))
+          )
+          (
+            lib.filterAttrs (name: type: type == "directory" && !lib.hasPrefix "." name) (
+              builtins.readDir ./templates
+            )
+          );
+
       packages = eachSystem (
         system: pkgs: {
           default = self.packages.${system}.nix-secrets;

@@ -1,0 +1,103 @@
+{%- set nix_secrets_nixos =
+  "inputs.nix-secrets.nixosModules.default" if mode == "flakes" else
+  '"${nix-secrets}/nix/nixos"'
+-%}
+{%- set nix_secrets_nix_darwin =
+  "inputs.nix-secrets.darwinModules.default" if mode == "flakes" else
+  '"${nix-secrets}/nix/nix-darwin"'
+-%}
+{%- set nix_secrets_home_manager =
+  "inputs.nix-secrets.homeManagerModules.default" if mode == "flakes" else
+  '"${nix-secrets}/nix/home-manager"'
+-%}
+{%- set nix_secrets_hjem =
+  "inputs.nix-secrets.hjemModules.default" if mode == "flakes" else
+  '"${nix-secrets}/nix/hjem"'
+-%}
+{%- set top_imports =
+  (['"${home-manager}/nixos"'] if profile == "home-manager" and host == "nixos" and mode != "flakes" else []) +
+  (['"${home-manager}/nix-darwin"'] if profile == "home-manager" and host == "nix-darwin" and mode != "flakes" else []) +
+
+  (['(import hjem).nixosModules.default'] if profile == "hjem" and host == "nixos" and mode != "flakes" else []) +
+  (['(import hjem).darwinModules.default'] if profile == "hjem" and host == "nix-darwin" and mode != "flakes" else []) +
+
+  ([nix_secrets_nixos] if profile == "nixos" and host == "nixos" else []) +
+  ([nix_secrets_nix_darwin] if profile == "nix-darwin" and host == "nix-darwin" else []) +
+  ([nix_secrets_home_manager] if profile == "home-manager" and host == "home-manager" else [])
+-%}
+{%- set fn_args =
+  (["config"] if host == profile else [])
+  + (["inputs"] if mode == "flakes" else [])
+-%}
+# nix-secrets docs: {{ docs.base }}
+{% if fn_args %}
+  { {{ (fn_args + ["..."]) | join(", ") }} }:
+{% endif %}
+{% if mode != "flakes" %}
+let
+  nix-secrets = fetchTarball "{{ urls.nix_secrets_tarball }}";
+  {% if profile == "home-manager" and host != "home-manager" %}
+    home-manager = fetchTarball "{{ urls.home_manager_tarball }}";
+  {% elif profile == "hjem" %}
+    hjem = fetchTarball "{{ urls.hjem_tarball }}";
+  {% endif %}
+in
+{% endif %}
+{
+  {% if top_imports %}
+    imports = [
+      {{ top_imports | join("\n") }}
+    ];
+
+  {% endif %}
+  {% if profile == host %}
+    security.nix-secrets = {
+      {% include "security.nix.j2" %}
+    };
+  {% elif profile == "home-manager" %}
+    home-manager.users.user = { config, ... }: {
+      imports = [
+        {{ nix_secrets_home_manager }}
+      ];
+
+      security.nix-secrets = {
+        {% include "security.nix.j2" %}
+      };
+
+      home.stateVersion = "{{ state_version.home_manager }}";
+    };
+  {% elif profile == "hjem" %}
+    hjem.users.user = { config, ... }: {
+      imports = [
+        {{ nix_secrets_hjem }}
+      ];
+
+      security.nix-secrets =　{
+        {% include "security.nix.j2" %}
+      };
+    };
+  {% endif %}
+
+  {% if host == "nixos" %}
+    users.users.user = {
+      isNormalUser = true;
+      home = "/home/user";
+      {% if profile == "nixos" %}
+        hashedPasswordFile = config.security.nix-secrets.secrets."user/hashedPassword".path;
+      {% endif %}
+    };
+
+    system.stateVersion = "{{ state_version.nixos }}";
+  {% elif host == "nix-darwin" %}
+    users.users.user = {
+      home = "/Users/user";
+      createHome = true;
+    };
+
+    system.stateVersion = {{ state_version.darwin }};
+  {% elif host == "home-manager" %}
+    home.username = "user";
+    home.homeDirectory = "/home/user";
+    home.stateVersion = "{{ state_version.home_manager }}";
+  {% endif %}
+}

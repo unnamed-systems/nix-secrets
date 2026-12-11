@@ -1,0 +1,56 @@
+{%- set home =
+  "${config.users.users.user.home}" if profile in ["nixos", "nix-darwin"] else
+  "${config.home.homeDirectory}" if profile == "home-manager" else
+  "${config.directory}" if profile == "hjem" else
+  "ERROR"
+-%}
+{%- set identity =
+  "/var/lib/nix-secrets/identities.txt" if profile == "nixos" else
+  "'/Library/Application Support/nix-secrets/identities.txt'" if profile == "nix-darwin" else
+  "~/.config/nix-secrets/identities.txt" if host in ["home-manager", "hjem"] and profile == "nixos" else
+  "'~/Library/Application Support/nix-secrets/identities.txt'" if host in ["home-manager", "hjem"] and profile == "nix-darwin" else
+  "ERROR"
+-%}
+{%- set storage =
+  "/etc/nixos/secrets" if host == "nixos" else
+  "/etc/nix-darwin/secrets" if host == "nix-darwin" else
+  "${config.home.homeDirectory}/.config/home-manager/secrets" if host == "home-manager" else
+  "ERROR"
+-%}
+# Options: {{ docs.base }}/{{ profile }}-configuration-options.html
+enable = true;
+
+storage = ./secrets;
+storagePath = "{{ storage }}";
+
+# Generate an age identity: nix-secrets keygen -o {{ identity }} (prints the public key by default)
+recipientAliases = {
+  age = "{{ recipient.age }}";
+};
+
+defaultRecipients = [ "age" ];
+
+secrets = {
+  {% if profile == "nixos" %}
+    "user/hashedPassword" = {
+      neededForUsers = true;
+    };
+
+  {% endif %}
+  # nix run {{ urls.nix_secrets }} -- {{ cli_args }} regenerate --missing
+  sshKey = {
+    path = "{{ home }}/.ssh/id_ed25519";
+    {% if profile not in ["home-manager", "hjem"] %}
+      owner = "user";
+    {% endif %}
+    generator = "ssh-ed25519";
+  };
+
+  # nix run {{ urls.nix_secrets }} -- {{ cli_args }} edit awsCredentials
+  awsCredentials = {
+    path = "{{ home }}/.aws/credentials";
+    {% if profile not in ["home-manager", "hjem"] %}
+      owner = "user";
+    {% endif %}
+  };
+};

@@ -1,0 +1,22 @@
+docs:
+  base: https://nix-secrets.unnamed.systems
+
+urls:
+  nixpkgs: https://nixos.org/channels/nixos-unstable/nixexprs.tar.zst
+
+  nix_darwin:   github:nix-darwin/nix-darwin
+  home_manager: github:nix-community/home-manager
+  hjem:         github:feel-co/hjem
+  nix_secrets:  github:unnamed-systems/nix-secrets
+
+  nix_secrets_tarball:  https://github.com/unnamed-systems/nix-secrets/archive/master.tar.gz
+  home_manager_tarball: https://github.com/nix-community/home-manager/archive/master.tar.gz
+  hjem_tarball:         https://github.com/feel-co/hjem/archive/main.tar.gz
+
+state_version:
+  nixos: "26.11"
+  darwin: 7
+  home_manager: "26.11"
+
+recipient:
+  age: age1pq1REPLACE_WITH_YOUR_AGE_PUBLIC_KEY
