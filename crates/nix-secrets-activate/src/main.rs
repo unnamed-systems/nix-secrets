@@ -67,11 +67,11 @@ pub struct Args {
     pub needed_for_users: bool,
 }
 
-enum ActivationStage<'a> {
+enum ActivationStage {
     Initialize,
     ParseIdentitySecrets {
         previous: usize,
-        remaining: Vec<&'a Secret>,
+        remaining: Vec<usize>,
     },
     InitializeGenerationDir,
     DecryptSecrets {
@@ -79,13 +79,37 @@ enum ActivationStage<'a> {
     },
     BuildTemplates {
         generation_dir: PathBuf,
-        hashes: HashMap<&'a str, Zeroizing<String>>,
+        hashes: HashMap<String, Zeroizing<String>>,
     },
     LinkMainDirectory,
     LinkIndividualLinkables,
     Units,
     DeleteOldGenerations,
     Exit,
+}
+
+enum Linkable {
+    Symlink {
+        to: PathBuf,
+    },
+    Copy {
+        to: PathBuf,
+        owner: OwnerOrGroup,
+        group: OwnerOrGroup,
+    },
+}
+
+impl Linkable {
+    pub fn to(&self) -> &Path {
+        match self {
+            Self::Symlink { to }
+            | Self::Copy {
+                to,
+                owner: _,
+                group: _,
+            } => to,
+        }
+    }
 }
 
 #[allow(clippy::too_many_lines)]
@@ -100,10 +124,27 @@ fn main() -> Result<()> {
         fs::read_to_string(&args.manifest).wrap_err("Failed to read manifest content")?;
     let mut manifest: Manifest = parse_manifest(&contents).wrap_err("Failed to parse manifest")?;
     let mut identities = Vec::new();
-    let mut links: HashMap<PathBuf, (PathBuf, bool)> = HashMap::new();
+    let mut links: HashMap<PathBuf, Linkable> = HashMap::new();
     let mut reload: HashSet<String> = HashSet::new();
     let mut restart: HashSet<String> = HashSet::new();
     let mut cleanup: HashSet<PathBuf> = HashSet::new();
+
+    let base_dir = PathBuf::from(if args.needed_for_users {
+        &manifest.base_for_users_dir
+    } else {
+        &manifest.base_dir
+    });
+
+    let atomic_dir = base_dir
+        .parent()
+        .map(|p| {
+            p.join(if args.needed_for_users {
+                ".nix-secrets-for-users"
+            } else {
+                ".nix-secrets"
+            })
+        })
+        .wrap_err("Failed to create atomic linking path")?;
 
     let mut stage = ActivationStage::Initialize;
 
@@ -116,8 +157,12 @@ fn main() -> Result<()> {
                 identities = get_identities_paths(&identity_paths)
                     .wrap_err("Failed to parse initial identities")?;
 
-                let remaining_identities: Vec<&Secret> =
-                    manifest.secrets.iter().filter(|s| s.is_identity).collect();
+                let remaining_identities: Vec<usize> = manifest
+                    .secrets
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, s)| s.is_identity.then_some(i))
+                    .collect();
 
                 stage = ActivationStage::ParseIdentitySecrets {
                     previous: identities.len(),
@@ -129,7 +174,11 @@ fn main() -> Result<()> {
                 mut remaining,
             } => {
                 let mut res: Result<()> = Ok(());
-                remaining.retain_mut(|s| {
+                remaining.retain(|&idx| {
+                    let Some(s) = &manifest.secrets.get(idx) else {
+                        return true;
+                    };
+
                     let mut step = || -> Result<bool> {
                         let decrypted = decrypt_secret(
                             s,
@@ -251,9 +300,9 @@ fn main() -> Result<()> {
                 let secret_generation_dir = generation_dir.join("secrets");
                 let mut hashes = HashMap::new();
 
-                for secret in &manifest.secrets {
+                for secret in std::mem::take(&mut manifest.secrets) {
                     let decrypted = decrypt_secret(
-                        secret,
+                        &secret,
                         &manifest.storage,
                         &identities,
                         manifest.use_placeholders,
@@ -275,7 +324,7 @@ fn main() -> Result<()> {
 
                     if !secret.template_key.is_empty() {
                         let as_string = Zeroizing::new(String::from_utf8(decrypted.to_vec())?);
-                        hashes.insert(secret.template_key.as_str(), as_string);
+                        hashes.insert(secret.template_key, as_string);
                     }
 
                     let generation_dst_location = deploy_linkable_ramfs(
@@ -288,10 +337,23 @@ fn main() -> Result<()> {
                         secret.needed_for_users,
                     )?;
 
-                    links.insert(
-                        generation_dst_location,
-                        (secret.path.clone(), secret.is_symlink),
-                    );
+                    let path = if secret.path.starts_with(&base_dir) {
+                        Path::new(&atomic_dir).join(secret.path.strip_prefix(&base_dir)?)
+                    } else {
+                        secret.path
+                    };
+
+                    let linkable = if secret.is_symlink {
+                        Linkable::Symlink { to: path }
+                    } else {
+                        Linkable::Copy {
+                            to: path,
+                            owner: secret.owner,
+                            group: secret.group,
+                        }
+                    };
+
+                    links.insert(generation_dst_location, linkable);
                 }
 
                 stage = ActivationStage::BuildTemplates {
@@ -305,7 +367,7 @@ fn main() -> Result<()> {
             } => {
                 let templates_generation_dir = generation_dir.join("templates");
 
-                for template in &manifest.templates {
+                for template in std::mem::take(&mut manifest.templates) {
                     trace!("Reading template content from {:?}", template.content);
                     let content = fs::read_to_string(&template.content).wrap_err_with(|| {
                         format!(
@@ -340,10 +402,17 @@ fn main() -> Result<()> {
                         template.needed_for_users,
                     )?;
 
-                    links.insert(
-                        generation_dst_location,
-                        (template.path.clone(), template.is_symlink),
-                    );
+                    let linkable = if template.is_symlink {
+                        Linkable::Symlink { to: template.path }
+                    } else {
+                        Linkable::Copy {
+                            to: template.path,
+                            owner: template.owner,
+                            group: template.group,
+                        }
+                    };
+
+                    links.insert(generation_dst_location, linkable);
                 }
 
                 if args.dry {
@@ -353,32 +422,15 @@ fn main() -> Result<()> {
                 }
             }
             ActivationStage::LinkMainDirectory => {
-                let base_dir = PathBuf::from(if args.needed_for_users {
-                    &manifest.base_for_users_dir
-                } else {
-                    &manifest.base_dir
-                });
                 let main_links =
-                    links.extract_if(|_from, (to, _is_symlink)| to.starts_with(&base_dir));
-
-                let atomic_dir = base_dir
-                    .parent()
-                    .map(|p| {
-                        p.join(if args.needed_for_users {
-                            ".nix-secrets-for-users"
-                        } else {
-                            ".nix-secrets"
-                        })
-                    })
-                    .wrap_err("Failed to create atomic linking path")?;
+                    links.extract_if(|_from, linkable| linkable.to().starts_with(&atomic_dir));
 
                 fs::create_dir_all(&atomic_dir).wrap_err_with(|| {
                     eyre!("Failed to ensure atomic linkable directory existence ({atomic_dir:?})")
                 })?;
 
-                for (from, (to, is_symlink)) in main_links {
-                    let atomic_path = Path::new(&atomic_dir).join(to.strip_prefix(&base_dir)?);
-                    deploy_linkable(&from, &atomic_path, is_symlink)?;
+                for (from, linkable) in main_links {
+                    deploy_linkable(&from, &linkable)?;
                 }
 
                 fs::create_dir_all(&base_dir).wrap_err_with(|| {
@@ -406,8 +458,8 @@ fn main() -> Result<()> {
                 stage = ActivationStage::LinkIndividualLinkables;
             }
             ActivationStage::LinkIndividualLinkables => {
-                for (from, (to, is_symlink)) in &links {
-                    deploy_linkable(from, to, *is_symlink)?;
+                for (from, linkable) in &links {
+                    deploy_linkable(from, linkable)?;
                 }
                 info!("Linked everything in the different directories");
 
@@ -602,12 +654,11 @@ fn get_generation_directory(module_system: &ModuleSystem, base_dir: &str) -> Res
         ModuleSystem::Nixos | ModuleSystem::NixDarwin => Ok(PathBuf::from(base_dir)),
     }
 }
-
 fn replace_template_keys(
-    hashes: &HashMap<&str, Zeroizing<String>>,
+    hashes: &HashMap<String, Zeroizing<String>>,
     content: &str,
 ) -> Result<Zeroizing<Vec<u8>>> {
-    let keys: Vec<&&str> = hashes.keys().collect();
+    let keys: Vec<&String> = hashes.keys().collect();
     let mut result = Zeroizing::new(Vec::with_capacity(content.len()));
 
     let ac = AhoCorasick::builder()
@@ -672,8 +723,9 @@ fn deploy_linkable_ramfs(
     Ok(generation_dst_location)
 }
 
-fn deploy_linkable(from: &Path, to: &Path, link: bool) -> Result<()> {
+fn deploy_linkable(from: &Path, linkable: &Linkable) -> Result<()> {
     info!("Creating a temporary directory for linkable");
+    let to = linkable.to();
     let parent = to
         .parent()
         .ok_or_eyre("Path to the linkable has no parent")?;
@@ -692,23 +744,33 @@ fn deploy_linkable(from: &Path, to: &Path, link: bool) -> Result<()> {
         .wrap_err_with(|| eyre!("Failed to create secret parent directory ({parent:?})"))?;
 
     info!("Linking {from:?} -> {to:?} ({temp_path:?})");
-    if link {
-        unix_fs::symlink(from, &temp_path).wrap_err_with(|| {
-            format!(
-                "Failed to symlink linkable ({} -> {})",
-                from.display(),
-                temp_path.display()
-            )
-        })?;
-    } else {
-        std::fs::copy(from, &temp_path).wrap_err_with(|| {
-            format!(
-                "Failed to copy file contents ({} -> {})",
-                from.display(),
-                temp_path.display()
-            )
-        })?;
+
+    match linkable {
+        Linkable::Symlink { to: _ } => {
+            unix_fs::symlink(from, &temp_path).wrap_err_with(|| {
+                format!(
+                    "Failed to symlink linkable ({} -> {})",
+                    from.display(),
+                    temp_path.display()
+                )
+            })?;
+        }
+        Linkable::Copy {
+            to: _,
+            owner,
+            group,
+        } => {
+            std::fs::copy(from, &temp_path).wrap_err_with(|| {
+                format!(
+                    "Failed to copy file contents ({} -> {})",
+                    from.display(),
+                    temp_path.display()
+                )
+            })?;
+            set_owner_and_group(&temp_path, owner, group)?;
+        }
     }
+
     fs::rename(&temp_path, to).wrap_err_with(|| {
         format!(
             "Failed to move temp linkable to the final path ({} -> {})",
