@@ -1358,7 +1358,7 @@ dependencies = [
 
 [[package]]
 name = "nix-secrets-activate"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "age",
  "aho-corasick",
@@ -1377,7 +1377,7 @@ dependencies = [
 
 [[package]]
 name = "nix-secrets-cli"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "age",
  "chrono",
@@ -1400,7 +1400,7 @@ dependencies = [
 
 [[package]]
 name = "nix-secrets-core"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "age",
  "clap",
