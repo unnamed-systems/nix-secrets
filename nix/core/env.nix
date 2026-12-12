@@ -19,11 +19,11 @@
       type = lib.types.nullOr lib.types.str;
       default = "${
         lib.optionalString (config.nix.package or null != null) "${config.nix.package}/bin/"
-      }nix-build ${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNix ${lib.escapeShellArg (builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package.version} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr manifestPath {{manifestPath}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}";
+      }nix-build ${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNix ${lib.escapeShellArg config.security.nix-secrets.version} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr manifestPath {{manifestPath}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}";
       defaultText = lib.literalExpression ''
         "''${
           lib.optionalString (config.nix.package or null != null) "''${config.nix.package}/bin/"
-        }nix-build ''${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNix ''${lib.escapeShellArg (builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package.version} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr manifestPath {{manifestPath}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}"'';
+        }nix-build ''${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNix ''${lib.escapeShellArg config.security.nix-secrets.version} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr manifestPath {{manifestPath}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}"'';
       # example = TODO;
     };
 

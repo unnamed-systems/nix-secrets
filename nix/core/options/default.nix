@@ -53,6 +53,14 @@ in
       # example = TODO;
     };
 
+    version = lib.mkOption {
+      description = "Version of the Nix module used for compatibility checks with the CLI.";
+      type = lib.types.str;
+      default = (builtins.fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version;
+      defaultText = lib.literalExpression "(builtins.fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version";
+      internal = true;
+    };
+
     extraPackages = lib.mkOption {
       description = ''
         Additional packages added to `PATH` by the default values of the
