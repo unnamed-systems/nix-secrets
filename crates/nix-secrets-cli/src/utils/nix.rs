@@ -153,8 +153,7 @@ pub fn eval_manifest(args: &Args, options: &ManifestOptions) -> Result<Manifest>
     let build_output = eval_build_command(
         "NIX_SECRETS_NIX_BUILD_COMMAND",
         &format!(
-            // Do not pass the version in the default command because there is no point.
-            r"nix-build --expr {} {} --no-out-link --arg isFlake {{{{isFlake}}}} --argstr path {{{{path}}}} --argstr moduleSystem {{{{moduleSystem}}}} --argstr manifestPath {{{{manifestPath}}}} --argstr manifestArgs {{{{manifestArgs}}}} --argstr attr {{{{attr}}}} --argstr outputName {{{{outputName}}}} --argstr configurationName {{{{configurationName}}}}",
+            r"nix-build --expr {} {} --no-out-link --argstr versionCli {{{{versionCli}}}} --arg isFlake {{{{isFlake}}}} --argstr path {{{{path}}}} --argstr moduleSystem {{{{moduleSystem}}}} --argstr manifestPath {{{{manifestPath}}}} --argstr manifestArgs {{{{manifestArgs}}}} --argstr attr {{{{attr}}}} --argstr outputName {{{{outputName}}}} --argstr configurationName {{{{configurationName}}}}",
             quoted_manifest,
             if is_flake {
                 "--extra-experimental-features flakes"

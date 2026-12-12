@@ -11,6 +11,9 @@ let
       # isFlake = true
       outputName,
       configurationName,
+      # internal
+      versionCli,
+      versionNixBuildCommand,
     }:
     # types
     assert (builtins.isBool isFlake) || throw "`isFlake` must be a boolean";
@@ -110,14 +113,14 @@ let
         Did you import the nix-secrets module?
       '') config;
     in
-    manifest (builtins.fromJSON manifestArgs);
+    manifest ({ inherit versionCli versionNixBuildCommand; } // (builtins.fromJSON manifestArgs));
 in
 {
   __functor =
     _self:
     {
       versionCli ? null,
-      versionNix ? null,
+      versionNixBuildCommand ? null,
       ...
     }@args:
     let
@@ -133,19 +136,27 @@ in
     in
     assert
       # Skip check unless both versions are provided.
-      (versionCli != null && versionNix != null -> majorMinor versionCli == majorMinor versionNix)
+      (
+        versionCli != null && versionNixBuildCommand != null
+        -> majorMinor versionCli == majorMinor versionNixBuildCommand
+      )
       || throw ''
-        Version mismatch between CLI and Nix module.
-        Nix module is `${toString versionNix}`, but CLI is `${toString versionCli}`.
-        Update CLI to the same minor version as the module.
+        Version mismatch between the CLI and `nixBuildCommand`.
+        `nixBuildCommand` is `${toString versionNixBuildCommand}`, but the CLI is `${toString versionCli}`.
+        Update the CLI to the same minor version as `nixBuildCommand`.
       '';
     call (
-      builtins.removeAttrs args [
+      {
+        inherit versionCli;
+        inherit versionNixBuildCommand;
+      }
+      // builtins.removeAttrs args [
         "versionCli"
-        "versionNix"
+        "versionNixBuildCommand"
       ]
     );
   __functionArgs = builtins.functionArgs call // {
-    version = true;
+    versionCli = true;
+    versionNixBuildCommand = true;
   };
 }
