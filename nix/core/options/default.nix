@@ -54,10 +54,15 @@ in
     };
 
     version = lib.mkOption {
-      description = "Version of the Nix module used for compatibility checks with the CLI.";
-      type = lib.types.str;
+      description = ''
+        Version of the Nix module used for compatibility checks with the CLI.
+
+        If set to `null`, version checks are disabled.
+      '';
+      type = lib.types.nullOr lib.types.str;
       default = (builtins.fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version;
       defaultText = lib.literalExpression "(builtins.fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version";
+      example = null;
       internal = true;
     };
 
