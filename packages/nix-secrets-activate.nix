@@ -4,9 +4,7 @@
   symlinkJoin,
   callPackage,
   unwrapped ? callPackage ./nix-secrets-activate-unwrapped.nix { },
-  # TODO: https://github.com/unnamed-systems/nix-secrets/issues/40
-  age,
-  extraPackages ? [ age ],
+  extraPackages ? [ ],
 }:
 let
   wrapperArgs = lib.optionals (extraPackages != [ ]) [

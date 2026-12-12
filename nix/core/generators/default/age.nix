@@ -3,7 +3,7 @@
     Generate an age private key.
 
     *Inputs:*
-    - `pq` - Whether to generate a post-quantum key (`false` by default).
+    - `pq` - Whether to generate a post-quantum key (`true` by default).
 
     *Type:*
     `age :: { pq :: Bool; } -> Derivation`
@@ -20,7 +20,7 @@
   */
   config.security.nix-secrets.generators.age =
     {
-      pq ? false, # TODO: true, rage 0.13.0
+      pq ? true,
     }:
     pkgs.writeShellScript "age-key-generator" ''
       ${pkgs.age}/bin/age-keygen${lib.optionalString pq " -pq"}

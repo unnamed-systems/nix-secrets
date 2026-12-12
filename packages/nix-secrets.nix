@@ -5,9 +5,7 @@
   callPackage,
   unwrapped ? callPackage ./nix-secrets-unwrapped.nix { },
   nixBuildCommand ? null,
-  # TODO: https://github.com/unnamed-systems/nix-secrets/issues/40
-  age,
-  extraPackages ? [ age ],
+  extraPackages ? [ ],
 }:
 let
   wrapperArgs =

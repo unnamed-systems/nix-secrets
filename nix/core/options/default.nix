@@ -75,8 +75,7 @@ in
         This is primarily intended for age plugins such as `pkgs.age-plugin-yubikey`.
       '';
       type = lib.types.listOf lib.types.package;
-      # TODO: https://github.com/unnamed-systems/nix-secrets/issues/40
-      default = [ pkgs.age ];
+      default = [ ];
       example = lib.literalExpression "[ pkgs.age-plugin-yubikey ]";
     };
 
