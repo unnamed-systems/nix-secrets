@@ -16,7 +16,7 @@ pkgs.testers.runNixOSTest {
     security.nix-secrets.secrets = {
       age-1.generator = "age";
       age-2.generator.age = {
-        pq = true;
+        pq = false;
       };
 
       base64-1.generator = "base64";
@@ -189,8 +189,8 @@ pkgs.testers.runNixOSTest {
 
 
       age = {
-        "age-1": False,
-        "age-2": True,
+        "age-1": True,
+        "age-2": False,
       }
 
       for name, pq in age.items():
