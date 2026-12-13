@@ -122,6 +122,7 @@ pub struct Secret {
     pub generator: Option<PathBuf>,
     pub path: PathBuf,
     pub recipients: Vec<String>,
+    pub trim_trailing_newline: bool,
     pub template_key: String,
     pub needed_for_users: bool,
     pub is_symlink: bool,

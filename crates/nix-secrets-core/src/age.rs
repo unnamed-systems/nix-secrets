@@ -118,6 +118,7 @@ pub fn decrypt_stream<R, W>(
     input: R,
     mut output: W,
     identities: &[Box<dyn age::Identity + Send + Sync>],
+    trim: bool,
 ) -> Result<()>
 where
     R: Read,
@@ -128,6 +129,26 @@ where
         .decrypt(identities.iter().map(|i| i.as_ref() as &dyn age::Identity))
         .wrap_err("Failed to decrypt secret")?;
     zeroizing_copy(&mut plaintext_reader, &mut output)?;
+
+    if !trim {
+        zeroizing_copy(&mut plaintext_reader, &mut output)?;
+        return Ok(());
+    }
+
+    let mut buf = Zeroizing::new(Vec::new());
+    plaintext_reader
+        .read_to_end(&mut buf)
+        .wrap_err("Failed to read decrypted stream")?;
+
+    let result = match buf.as_slice() {
+        [trimmed @ .., b'\r', b'\n'] | [trimmed @ .., b'\n'] => trimmed,
+        other => other,
+    };
+
+    output
+        .write_all(result)
+        .wrap_err("Failed to write trimmed secret")?;
+
     Ok(())
 }
 
@@ -197,6 +218,7 @@ pub fn decrypt<P>(
     input_file: P,
     output_file: P,
     identities: &[Box<dyn age::Identity + Send + Sync>],
+    trim: bool,
 ) -> Result<()>
 where
     P: AsRef<Path>,
@@ -206,7 +228,7 @@ where
     let output = output_file.as_ref().to_str().map(str::to_owned);
     let plaintext_writer = OutputWriter::new(output, true, OutputFormat::Unknown, 0o600, false)?;
 
-    decrypt_stream(input, plaintext_writer, identities)
+    decrypt_stream(input, plaintext_writer, identities, trim)
 }
 
 pub fn encrypt<P>(input_file: P, output_file: P, recipients: &[String]) -> Result<()>

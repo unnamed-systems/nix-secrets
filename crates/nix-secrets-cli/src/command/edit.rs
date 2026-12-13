@@ -174,7 +174,12 @@ impl CommandTrait for EditCommand {
                 "Decrypting the secret at {resulting_path:?} with {} identities",
                 identities.len()
             );
-            decrypt(&resulting_path, &input_path, &identities)?;
+            decrypt(
+                &resulting_path,
+                &input_path,
+                &identities,
+                secret.trim_trailing_newline,
+            )?;
             trace!("Decrypted secret successfully ({input_path:?})");
 
             let pre_edit_hash = utils::hash_file(&input_path).wrap_err_with(|| {

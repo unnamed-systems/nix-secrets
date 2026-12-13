@@ -608,8 +608,13 @@ fn decrypt_secret(
     let input_reader = InputReader::new(Some(path_str))
         .wrap_err_with(|| format!("Failed to open the identity secret `{}`", secret.name))?;
     let mut decrypted = Zeroizing::new(Vec::new());
-    decrypt_stream(input_reader, &mut *decrypted, identities)
-        .wrap_err_with(|| format!("Failed to decrypt the identity secret `{}`", secret.name))?;
+    decrypt_stream(
+        input_reader,
+        &mut *decrypted,
+        identities,
+        secret.trim_trailing_newline,
+    )
+    .wrap_err_with(|| format!("Failed to decrypt the identity secret `{}`", secret.name))?;
 
     Ok(decrypted)
 }
