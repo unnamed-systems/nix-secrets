@@ -63,6 +63,7 @@ in
                   restartUnits
                   storage
                   storagePath
+                  trimTrailingNewline
                   ;
 
                 generator =

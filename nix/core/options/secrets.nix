@@ -171,6 +171,15 @@ let
           example = "/etc/nixos/secrets/anotherstorage";
         };
 
+        trimTrailingNewline = lib.mkOption {
+          description = ''
+            Whether to strip a single trailing newline (`\n` or `\r\n`) from the decrypted secret.
+          '';
+          type = lib.types.bool;
+          default = true;
+          example = false;
+        };
+
         # Templating
         templateKey = lib.mkOption {
           description = ''
