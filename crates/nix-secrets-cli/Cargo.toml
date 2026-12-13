@@ -26,6 +26,7 @@ serde_json.workspace = true
 age.workspace = true 
 clap.workspace = true 
 clap_complete.workspace = true
+clap-verbosity-flag.workspace = true
 
 shlex = { version = "2.0.1", default-features = false }
 sha2 = "0.10.0"

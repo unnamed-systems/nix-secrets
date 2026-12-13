@@ -114,7 +114,7 @@ impl Linkable {
 
 #[allow(clippy::too_many_lines)]
 fn main() -> Result<()> {
-    init_logger();
+    init_logger(None);
 
     trace!("Initiating activation");
     let args = Args::parse();

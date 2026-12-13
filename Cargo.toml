@@ -25,6 +25,7 @@ tracing-error = "0.2.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 clap = { version = "4.6.4", features = ["derive", "env"] }
 clap_complete = { version = "4.6.9", features = ["unstable-dynamic"] }
+clap-verbosity-flag = { version = "3.0.4", default-features = false, features = ["tracing"] }
 
 [profile.dev]
 opt-level = 0

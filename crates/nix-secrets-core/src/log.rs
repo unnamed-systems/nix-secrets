@@ -1,19 +1,23 @@
-use tracing::level_filters::LevelFilter;
+use clap_verbosity_flag::Verbosity;
+use tracing::{Level, level_filters::LevelFilter};
 use tracing_error::ErrorLayer;
 use tracing_subscriber::{
     Layer as _, Registry, fmt, layer::SubscriberExt as _, util::SubscriberInitExt as _,
 };
 
-pub fn init_logger() {
+pub fn init_logger(verbosity: Option<Verbosity>) {
     let _ = color_eyre::config::HookBuilder::default()
         .display_env_section(false)
         .install();
-    let is_debug = cfg!(debug_assertions);
-    let default_level = if is_debug {
-        LevelFilter::TRACE
-    } else {
-        LevelFilter::INFO
-    };
+    let is_debug = cfg!(debug_assertions)
+        || verbosity.is_some_and(|v| v.tracing_level().is_some_and(|v| v > Level::TRACE));
+    let default_level = verbosity
+        .map_or(if is_debug {
+            LevelFilter::TRACE
+        } else {
+            LevelFilter::INFO
+        }, |v| v.tracing_level_filter());
+
     let filter = tracing_subscriber::EnvFilter::builder()
         .with_default_directive(default_level.into())
         .from_env_lossy();

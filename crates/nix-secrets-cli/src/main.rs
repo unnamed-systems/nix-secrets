@@ -1,7 +1,7 @@
 #[macro_use]
 extern crate tracing;
 
-use nix_secrets_core::{Result, log::init_logger};
+use nix_secrets_core::Result;
 
 use clap::CommandFactory;
 use clap_complete::CompleteEnv;
@@ -21,10 +21,6 @@ pub static DEFAULT_MODULE_SYSTEM: ModuleSystemArg = ModuleSystemArg::Nixos;
 
 fn main() -> Result<()> {
     CompleteEnv::with_factory(Args::command).complete();
-
-    if std::env::var_os("COMPLETE").is_none() {
-        init_logger();
-    }
 
     if let Err(err) = Args::run() {
         #[cfg(debug_assertions)]

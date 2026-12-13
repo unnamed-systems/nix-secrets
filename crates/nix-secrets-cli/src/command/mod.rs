@@ -5,10 +5,12 @@ use std::{
 
 use clap::{CommandFactory as _, Parser, Subcommand, ValueEnum, error::ErrorKind};
 use clap_complete::ArgValueCompleter;
+use clap_verbosity_flag::Verbosity;
 use eyre::Ok;
 
 use edit::EditCommand;
 use keygen::KeygenCommand;
+use nix_secrets_core::log::init_logger;
 use regenerate::RegenerateCommand;
 use rekey::RekeyCommand;
 
@@ -20,12 +22,15 @@ mod keygen;
 mod regenerate;
 mod rekey;
 
-#[derive(Parser, PartialEq, Debug)]
+#[derive(Parser, Debug)]
 #[command(author, version, long_about = None, bin_name = "nix-secrets")]
 /// A postmodern secrets manager for NixOS
 pub struct Args {
     #[command(subcommand)]
     command: Command,
+
+    #[command(flatten)]
+    verbose: Verbosity,
 
     /// Flake reference containing the configuration
     #[arg(short = 'F', long, global = true, value_name = "FLAKE-URI[#NAME]", add = ArgValueCompleter::new(utils::complete_flake), conflicts_with_all = ["file", "attr"])]
@@ -145,6 +150,10 @@ trait CommandTrait {
 impl Args {
     pub(crate) fn run() -> eyre::Result<()> {
         let mut args = Self::parse();
+
+        if std::env::var_os("COMPLETE").is_none() {
+            init_logger(Some(args.verbose));
+        }
 
         if let Command::Keygen(ref cmd) = args.command {
             return Ok(cmd.execute(&args)?);
