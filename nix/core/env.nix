@@ -23,7 +23,7 @@ in
       type = lib.types.nullOr lib.types.str;
       default = "${
         lib.optionalString (config.nix.package or null != null) "${config.nix.package}/bin/"
-      }nix-build ${../../manifest.nix} --extra-experimental-features flakes --no-out-link ${
+      }nix-build ${../../manifest.nix} --extra-experimental-features flakes --no-out-link --show-trace ${
         lib.optionalString (
           cfg.version != null
         ) "--argstr versionNixBuildCommand ${lib.escapeShellArg cfg.version}"
