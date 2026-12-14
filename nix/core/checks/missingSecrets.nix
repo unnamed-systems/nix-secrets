@@ -23,6 +23,10 @@ in
     defaultText = lib.literalExpression "!cfg.ciMode.enableDangerously || !cfg.ciMode.usePlaceholders";
   };
 
+  config.security.nix-secrets.checks.missingSecrets.enable = lib.mkIf cfg.inManifestBuild (
+    lib.mkVMOverride false
+  );
+
   config.assertions = lib.optionals (cfg.enable && cfg.checks.missingSecrets.enable) (
     lib.mapAttrsToList mkCheck cfg.secrets
   );
