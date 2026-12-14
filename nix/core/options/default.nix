@@ -79,6 +79,27 @@ in
       example = lib.literalExpression "[ pkgs.age-plugin-yubikey ]";
     };
 
+    inManifestBuild = lib.mkOption {
+      description = ''
+        Whether the configuration is being evaluated solely to build the manifest.
+
+        This option is set to `true` by the default `security.nix-secrets.nixBuildCommand`
+        during its evaluation.
+
+        Checks under `security.nix-secrets.checks` can inspect this value to disable
+        themselves for the CLI:
+
+        ```nix
+        config.security.nix-secrets.checks.<name>.enable =
+          lib.mkIf cfg.inManifestBuild (lib.mkVMOverride false);
+        ```
+      '';
+      type = lib.types.bool;
+      default = false;
+      example = true;
+      internal = true;
+    };
+
     recipientAliases = lib.mkOption {
       description = ''
         Recipient aliases used when defining secret recipients.
