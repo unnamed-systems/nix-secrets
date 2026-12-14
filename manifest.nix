@@ -79,9 +79,11 @@ let
             "with"
           ];
           # Regex from https://github.com/NixOS/nix/blob/d048577909e383439c2549e849c5c2f2016c997e/src/libexpr/lexer.l#L91
-          matchIdentifier = match "[a-zA-Z_][a-zA-Z0-9_'-]*";
+          matchIdentifier = builtins.match "[a-zA-Z_][a-zA-Z0-9_'-]*";
+          escapeDollars = builtins.replaceStrings [ "$" ] [ "\\$" ];
+          escapeNixString = s: escapeDollars (builtins.toJSON s);
         in
-        s: if matchIdentifier s != null && !elem s nixKeywords then s else escapeNixString s;
+        s: if matchIdentifier s != null && !builtins.elem s nixKeywords then s else escapeNixString s;
 
       showAttrPath = builtins.concatMapStringsSep "." escapeNixIdentifier;
 
