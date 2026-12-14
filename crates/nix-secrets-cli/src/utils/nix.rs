@@ -60,7 +60,7 @@ pub fn eval_build_command(
     is_flake: bool,
     path: &str,
     module_system: Option<&ModuleSystemArg>,
-    manifest_path: &str,
+    config_prefix: &str,
     manifest_args: &str,
     attr: Option<&str>,
     output_name: Option<&str>,
@@ -72,7 +72,7 @@ pub fn eval_build_command(
         .map(std::string::ToString::to_string)
         .unwrap_or_default();
     let module_system = shlex::try_quote(&module_system_string)?;
-    let manifest_path = shlex::try_quote(manifest_path)?;
+    let config_prefix = shlex::try_quote(config_prefix)?;
     let manifest_args = shlex::try_quote(manifest_args)?;
     let attr = shlex::try_quote(attr.unwrap_or_default())?;
     let output_name = shlex::try_quote(output_name.unwrap_or_default())?;
@@ -83,7 +83,7 @@ pub fn eval_build_command(
         .replace("{{isFlake}}", &is_flake.to_string())
         .replace("{{path}}", &path)
         .replace("{{moduleSystem}}", &module_system)
-        .replace("{{manifestPath}}", &manifest_path)
+        .replace("{{configPrefix}}", &config_prefix)
         .replace("{{manifestArgs}}", &manifest_args)
         .replace("{{attr}}", &attr)
         .replace("{{outputName}}", &output_name)
@@ -138,22 +138,22 @@ pub fn eval_manifest(args: &Args, options: &ManifestOptions) -> Result<Manifest>
     let options_json =
         serde_json::to_string(&options).wrap_err("Failed to serialize manifest options")?;
 
-    let manifest_path = args.home_manager.as_ref().map_or_else(
-        || {
-            args.hjem.as_ref().map_or_else(
-                || String::from("security.nix-secrets.manifest"),
-                |user| format!("hjem.users.{user}.security.nix-secrets.manifest"),
-            )
-        },
-        |user| format!("home-manager.users.{user}.security.nix-secrets.manifest"),
-    );
+    let config_prefix_json = serde_json::to_string(
+        &args
+            .home_manager
+            .as_deref()
+            .map(|user| ["home-manager", "users", user])
+            .or_else(|| args.hjem.as_deref().map(|user| ["hjem", "users", user]))
+            .unwrap_or_default(),
+    )
+    .wrap_err("Failed to serialize config prefix")?;
 
     let quoted_manifest = shlex::try_quote(MANIFEST_NIX)?;
 
     let build_output = eval_build_command(
         "NIX_SECRETS_NIX_BUILD_COMMAND",
         &format!(
-            r"nix-build --expr {} {} --no-out-link --argstr versionCli {{{{versionCli}}}} --arg isFlake {{{{isFlake}}}} --argstr path {{{{path}}}} --argstr moduleSystem {{{{moduleSystem}}}} --argstr manifestPath {{{{manifestPath}}}} --argstr manifestArgs {{{{manifestArgs}}}} --argstr attr {{{{attr}}}} --argstr outputName {{{{outputName}}}} --argstr configurationName {{{{configurationName}}}}",
+            r"nix-build --expr {} {} --no-out-link --argstr versionCli {{{{versionCli}}}} --arg isFlake {{{{isFlake}}}} --argstr path {{{{path}}}} --argstr moduleSystem {{{{moduleSystem}}}} --argstr configPrefix {{{{configPrefix}}}} --argstr manifestArgs {{{{manifestArgs}}}} --argstr attr {{{{attr}}}} --argstr outputName {{{{outputName}}}} --argstr configurationName {{{{configurationName}}}}",
             quoted_manifest,
             if is_flake {
                 "--extra-experimental-features flakes"
@@ -164,7 +164,7 @@ pub fn eval_manifest(args: &Args, options: &ManifestOptions) -> Result<Manifest>
         is_flake,
         &path,
         args.module_system.as_ref(),
-        &manifest_path,
+        &config_prefix_json,
         &options_json,
         args.attr.as_deref(),
         args.output_name.as_deref(),

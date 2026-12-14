@@ -11,12 +11,14 @@ pub fn init_logger(verbosity: Option<Verbosity>) {
         .install();
     let is_debug = cfg!(debug_assertions)
         || verbosity.is_some_and(|v| v.tracing_level().is_some_and(|v| v > Level::TRACE));
-    let default_level = verbosity
-        .map_or(if is_debug {
+    let default_level = verbosity.map_or(
+        if is_debug {
             LevelFilter::TRACE
         } else {
             LevelFilter::INFO
-        }, |v| v.tracing_level_filter());
+        },
+        |v| v.tracing_level_filter(),
+    );
 
     let filter = tracing_subscriber::EnvFilter::builder()
         .with_default_directive(default_level.into())
