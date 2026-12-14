@@ -142,8 +142,8 @@ pub fn eval_manifest(args: &Args, options: &ManifestOptions) -> Result<Manifest>
         &args
             .home_manager
             .as_deref()
-            .map(|user| ["home-manager", "users", user])
-            .or_else(|| args.hjem.as_deref().map(|user| ["hjem", "users", user]))
+            .map(|user| vec!["home-manager", "users", user])
+            .or_else(|| args.hjem.as_deref().map(|user| vec!["hjem", "users", user]))
             .unwrap_or_default(),
     )
     .wrap_err("Failed to serialize config prefix")?;
