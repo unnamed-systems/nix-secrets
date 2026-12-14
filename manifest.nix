@@ -4,7 +4,7 @@ let
       isFlake,
       path,
       moduleSystem,
-      manifestPath,
+      configPrefix,
       manifestArgs,
       # isFlake = false
       attr,
@@ -21,7 +21,7 @@ let
       (builtins.all builtins.isString [
         path
         moduleSystem
-        manifestPath
+        configPrefix
         manifestArgs
         attr
         outputName
@@ -30,7 +30,7 @@ let
       || throw "All arguments except `isFlake` must be strings";
     # shared
     assert (path != "") || throw "`path` is required";
-    assert (manifestPath != "") || throw "`manifestPath` is required";
+    assert (configPrefix != "") || throw "`configPrefix` is required";
     assert (manifestArgs != "") || throw "`manifestArgs` is required";
     assert
       (
@@ -56,6 +56,62 @@ let
     assert !isFlake -> outputName == "" || throw "Non-flakes do not support `outputName`";
     assert !isFlake -> configurationName == "" || throw "Non-flakes do not support `configurationName`";
     let
+      parsedConfigPrefix = builtins.fromJSON configPrefix;
+    in
+    assert
+      (builtins.isList parsedConfigPrefix && builtins.all builtins.isString parsedConfigPrefix)
+      || throw "`configPrefix` must be a JSON list of strings";
+    let
+      # https://github.com/NixOS/nixpkgs/blob/9f4312b03590c8e9c83c80b142c9ec942586361d/lib/strings.nix#L1504
+      escapeNixIdentifier =
+        let
+          # see https://nix.dev/manual/nix/2.26/language/identifiers#keywords
+          nixKeywords = [
+            "assert"
+            "else"
+            "if"
+            "in"
+            "inherit"
+            "let"
+            "or"
+            "rec"
+            "then"
+            "with"
+          ];
+          # Regex from https://github.com/NixOS/nix/blob/d048577909e383439c2549e849c5c2f2016c997e/src/libexpr/lexer.l#L91
+          matchIdentifier = match "[a-zA-Z_][a-zA-Z0-9_'-]*";
+        in
+        s: if matchIdentifier s != null && !elem s nixKeywords then s else escapeNixString s;
+
+      showAttrPath = builtins.concatMapStringsSep "." escapeNixIdentifier;
+
+      getAttrByPath =
+        attrPath: default: set:
+        let
+          lenParts = builtins.length attrPath;
+          getAttrByPath' =
+            n: s:
+            (
+              if n == lenParts then
+                s
+              else
+                let
+                  attr = builtins.elemAt attrPath n;
+                in
+                if s ? ${attr} then getAttrByPath' (n + 1) s.${attr} else default
+            );
+        in
+        getAttrByPath' 0 set;
+
+      setAttrByPath =
+        attrPath: value:
+        let
+          lenParts = builtins.length attrPath;
+          setAttrByPath' =
+            n: if n == lenParts then value else { ${builtins.elemAt attrPath n} = setAttrByPath' (n + 1); };
+        in
+        setAttrByPath' 0;
+
       flakeConfiguration =
         (builtins.getFlake path).${
           if outputName != "" then
@@ -88,30 +144,23 @@ let
         else
           throw "unreachable";
 
-      inherit (if isFlake then flakeConfiguration else fileConfiguration) config;
+      cfgPath = [
+        "config"
+      ]
+      ++ parsedConfigPrefix
+      ++ [
+        "security"
+        "nix-secrets"
+      ];
 
-      # Does not handle correctly quoted attribute names such as `first."second.still_second".third`.
-      getAttrByPath =
-        attrPath: default: set:
-        let
-          parts = builtins.filter (x: builtins.isString x && x != "") (builtins.split "\\." attrPath);
-          lenParts = builtins.length parts;
-          fn =
-            n: s:
-            if n == lenParts then
-              s
-            else
-              let
-                attr = builtins.elemAt parts n;
-              in
-              if builtins.isAttrs s && builtins.hasAttr attr s then fn (n + 1) s.${attr} else default;
-        in
-        fn 0 set;
+      configuration = (if isFlake then flakeConfiguration else fileConfiguration).extendModules {
+        modules = [ (setAttrByPath (cfgPath ++ [ "inManifestBuild" ]) true) ];
+      };
 
-      manifest = getAttrByPath manifestPath (throw ''
-        Manifest is not found at `${manifestPath}`.
+      manifest = getAttrByPath (cfgPath ++ [ "manifest" ]) (throw ''
+        Manifest is not found at `${showAttrPath (cfgPath ++ [ "manifest" ])}`.
         Did you import the nix-secrets module?
-      '') config;
+      '') configuration;
     in
     manifest ({ inherit versionCli versionNixBuildCommand; } // (builtins.fromJSON manifestArgs));
 in

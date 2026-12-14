@@ -13,12 +13,12 @@ in
         - `{{versionCli}}` - version of the CLI, e.g. `"1.0.0"`,
         - `{{isFlake}}` - `true` if `--flake` was passed, `false` otherwise,
         - `{{path}}` - absolute path to the flake (for `--flake`) or to the configuration file (for `--file`),
-        - `{{moduleSystem}}` - `"nixos"`, `"home-manager"` or `"nix-darwin"`; empty when `{{outputName}}` is set,
-        - `{{manifestPath}}` - path to the `manifest` option in `config`, e.g. `"security.nix-secrets.manifest"` or `home-manager.users.<--home-manager>.security.nix-secrets.manifest`,
-        - `{{manifestArgs}}` - JSON-string with arguments for generating the manifest,
-        - `{{attr}}` - attribute in `{{path}}` to evaluate (for `--file` only, empty for `--flake`),
-        - `{{outputName}}` - name of the flake output, e.g. `"nixosConfigurations"` (for `--flake` only, empty for `--file`),
-        - `{{configurationName}}` - name of the configuration in `{{outputName}}`, i.e. the part after `"#"` in `--flake` (for `--flake` only, empty for `--file`).
+        - `{{moduleSystem}}` - `"nixos"`, `"home-manager"`, or `"nix-darwin"`; `""` when `{{outputName}}` is set,
+        - `{{configPrefix}}` - JSON-encoded list of strings representing the attribute path prefix in `config` leading to the target module system where the `nix-secrets` module is imported, e.g. `"[]"` or `"[\"home-manager\",\"users\",\"alice\"]"`,
+        - `{{manifestArgs}}` - JSON-encoded attrset with arguments for generating the manifest, e.g. `"{\"withAllGenerators\":true}"`,
+        - `{{attr}}` - attribute in `{{path}}` to evaluate (for `--file` only, `""` for `--flake`),
+        - `{{outputName}}` - name of the flake output, e.g. `"nixosConfigurations"` (for `--flake` only, `""` for `--file`),
+        - `{{configurationName}}` - name of the configuration in `{{outputName}}`, i.e. the part after `"#"` in `--flake` (for `--flake` only, `""` for `--file`).
       '';
       type = lib.types.nullOr lib.types.str;
       default = "${
@@ -27,8 +27,8 @@ in
         lib.optionalString (
           cfg.version != null
         ) "--argstr versionNixBuildCommand ${lib.escapeShellArg cfg.version}"
-      } --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr manifestPath {{manifestPath}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}";
-      defaultText = lib.literalExpression ''"''${lib.optionalString (config.nix.package or null != null) "''${config.nix.package}/bin/"}nix-build ''${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNixBuildCommand ''${lib.optionalString (cfg.version != null) "''${lib.escapeShellArg config.security.nix-secrets.version}"} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr manifestPath {{manifestPath}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}"'';
+      } --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr configPrefix {{configPrefix}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}";
+      defaultText = lib.literalExpression ''"''${lib.optionalString (config.nix.package or null != null) "''${config.nix.package}/bin/"}nix-build ''${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNixBuildCommand ''${lib.optionalString (cfg.version != null) "''${lib.escapeShellArg config.security.nix-secrets.version}"} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr configPrefix {{configPrefix}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}"'';
       # example = TODO;
     };
 
