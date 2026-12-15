@@ -39,10 +39,14 @@ let
           "nixos"
           "home-manager"
           "nix-darwin"
-          # Hjem is not listed because standalone Hjem consumes its manifest file, whereas nix-secrets is a module.
         ]
       )
-      || builtins.warn "Unknown module system: ${builtins.toJSON moduleSystem}" true;
+      || builtins.warn (
+        if moduleSystem == "hjem" then
+          "Standalone Hjem consumes its manifest file, whereas nix-secrets is a module."
+        else
+          "Unknown module system: ${builtins.toJSON moduleSystem}"
+      ) (moduleSystem != "hjem");
     # flakes
     assert isFlake -> attr == "" || throw "Flakes do not support `attr`";
     assert isFlake -> configurationName != "" || throw "Flakes require `configurationName`";
