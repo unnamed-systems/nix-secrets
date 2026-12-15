@@ -1,5 +1,4 @@
 use crate::Result;
-use clap::ValueEnum;
 use eyre::Context;
 use nix::unistd::{Gid, Group, Uid, User};
 use serde::{Deserialize, Serialize, Serializer, ser::SerializeMap};
@@ -65,13 +64,14 @@ impl Serialize for ManifestOptions {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash, ValueEnum)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
 #[serde(rename_all = "kebab-case")]
 pub enum ModuleSystem {
     HomeManager,
     Nixos,
     NixDarwin,
     Hjem,
+    Unknown(String),
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
