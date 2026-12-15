@@ -1,9 +1,10 @@
 use std::{
     fmt::{self, Display},
     path::PathBuf,
+    str::FromStr,
 };
 
-use clap::{CommandFactory as _, Parser, Subcommand, ValueEnum, error::ErrorKind};
+use clap::{CommandFactory as _, Parser, Subcommand, error::ErrorKind};
 use clap_complete::ArgValueCompleter;
 use clap_verbosity_flag::{InfoLevel, Verbosity};
 use eyre::Ok;
@@ -53,7 +54,8 @@ pub struct Args {
         long,
         global = true,
         value_name = "SYSTEM",
-        env = "NIX_SECRETS_MODULE_SYSTEM"
+        env = "NIX_SECRETS_MODULE_SYSTEM",
+        value_parser = clap::value_parser!(ModuleSystemArg)
     )]
     pub(crate) module_system: Option<ModuleSystemArg>,
 
@@ -111,11 +113,25 @@ impl Args {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, ValueEnum)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ModuleSystemArg {
     HomeManager,
     Nixos,
     NixDarwin,
+    Unknown(String),
+}
+
+impl FromStr for ModuleSystemArg {
+    type Err = std::convert::Infallible;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        std::result::Result::<Self, Self::Err>::Ok(match s {
+            "home-manager" => Self::HomeManager,
+            "nixos" => Self::Nixos,
+            "nix-darwin" => Self::NixDarwin,
+            unknown => Self::Unknown(unknown.to_owned()),
+        })
+    }
 }
 
 impl Display for ModuleSystemArg {
@@ -124,6 +140,7 @@ impl Display for ModuleSystemArg {
             Self::HomeManager => "home-manager".to_owned(),
             Self::Nixos => "nixos".to_owned(),
             Self::NixDarwin => "nix-darwin".to_owned(),
+            Self::Unknown(unknown) => unknown.to_owned(),
         };
 
         write!(f, "{s}")
