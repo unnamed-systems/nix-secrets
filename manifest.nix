@@ -42,7 +42,7 @@ let
           # Hjem is not listed because standalone Hjem consumes its manifest file, whereas nix-secrets is a module.
         ]
       )
-      || throw "Unknown module system: ${builtins.toJSON moduleSystem}";
+      || builtins.warn "Unknown module system: ${builtins.toJSON moduleSystem}" true;
     # flakes
     assert isFlake -> attr == "" || throw "Flakes do not support `attr`";
     assert isFlake -> configurationName != "" || throw "Flakes require `configurationName`";
