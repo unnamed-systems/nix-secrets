@@ -18,10 +18,17 @@ let
             By default, the secret is mounted under "''${XDG_RUNTIME_DIR}/nix-secrets/secrets" if
             on non-Darwin systems, or under "$(getconf DARWIN_USER_TEMP_DIR)/nix-secrets/secrets"
             on Darwin.''
-        else
+        else if
+          builtins.elem moduleSystem [
+            "nix-darwin"
+            "nixos"
+          ]
+        then
           ''
             By default, the secret is mounted under "/run/nix-secrets/secrets", or under
             "/run/nix-secrets-for-users/secrets" when `neededForUsers` is enabled.''
+        else
+          "For unknown module systems, the user must specify the path themselves."
       }
 
       Secrets using the default paths are activated atomically together. When a
@@ -42,10 +49,17 @@ let
             By default, the template is mounted under "''${XDG_RUNTIME_DIR}/nix-secrets/templates" if
             on non-Darwin systems, or under "$(getconf DARWIN_USER_TEMP_DIR)/nix-secrets/templates"
             on Darwin.''
-        else
+        else if
+          builtins.elem moduleSystem [
+            "nix-darwin"
+            "nixos"
+          ]
+        then
           ''
             By default, the template is mounted under "/run/nix-secrets/templates", or under
             "/run/nix-secrets-for-users/templates" when `neededForUsers` is enabled.''
+        else
+          "For unknown module systems, the user must specify the path themselves."
       }
 
       Templates using the default paths are activated atomically together. When a

@@ -11,7 +11,16 @@ in
       { home = { inherit packages; }; }
     else if moduleSystem == "hjem" then
       { inherit packages; }
-    else
+    else if
+      builtins.elem moduleSystem [
+        "nixos"
+        "nix-darwin"
+      ]
+    then
       { environment.systemPackages = packages; }
+    else
+      {
+        warnings = lib.optional cfg.installPackage "Unknown module system ${moduleSystem}: install nix-secrets package manually.";
+      }
   );
 }
