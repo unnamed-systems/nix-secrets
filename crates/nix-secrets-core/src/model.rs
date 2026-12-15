@@ -3,8 +3,9 @@ use eyre::Context;
 use nix::unistd::{Gid, Group, Uid, User};
 use serde::{Deserialize, Serialize, Serializer, ser::SerializeMap};
 use std::{
-    fmt::{self},
+    fmt::{self, Display},
     path::PathBuf,
+    str::FromStr,
 };
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
@@ -72,6 +73,34 @@ pub enum ModuleSystem {
     NixDarwin,
     Hjem,
     Unknown(String),
+}
+
+impl FromStr for ModuleSystem {
+    type Err = std::convert::Infallible;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        Ok(match s {
+            "home-manager" => Self::HomeManager,
+            "nixos" => Self::Nixos,
+            "nix-darwin" => Self::NixDarwin,
+            "hjem" => Self::Hjem,
+            unknown => Self::Unknown(unknown.to_owned()),
+        })
+    }
+}
+
+impl Display for ModuleSystem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            Self::HomeManager => "home-manager".to_owned(),
+            Self::Nixos => "nixos".to_owned(),
+            Self::NixDarwin => "nix-darwin".to_owned(),
+            Self::Hjem => "hjem".to_owned(),
+            Self::Unknown(unknown) => unknown.to_owned(),
+        };
+
+        write!(f, "{s}")
+    }
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
