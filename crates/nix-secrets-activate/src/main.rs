@@ -656,7 +656,9 @@ fn get_generation_directory(module_system: &ModuleSystem, base_dir: &str) -> Res
             let result = PathBuf::from(base_dir.replace("{{RUNTIME_DIR}}", &runtime_dir));
             Ok(result)
         }
-        ModuleSystem::Nixos | ModuleSystem::NixDarwin => Ok(PathBuf::from(base_dir)),
+        ModuleSystem::Nixos | ModuleSystem::NixDarwin | ModuleSystem::Unknown(_) => {
+            Ok(PathBuf::from(base_dir))
+        }
     }
 }
 fn replace_template_keys(
@@ -909,9 +911,9 @@ fn mount_secret_fs(mountpoint: &Path, module_system: &ModuleSystem) -> Result<()
 
     if matches!(
         module_system,
-        ModuleSystem::HomeManager | ModuleSystem::Hjem
+        ModuleSystem::HomeManager | ModuleSystem::Hjem | ModuleSystem::Unknown(_)
     ) {
-        trace!("ramfs not supported on home-manager. Skipping."); // TODO: maybe tmpfs?
+        trace!("ramfs not supported on {}. Skipping.", module_system); // TODO: maybe tmpfs?
         return Ok(());
     }
 
