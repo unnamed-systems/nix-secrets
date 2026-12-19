@@ -33,7 +33,7 @@ pub struct Args {
     verbose: Verbosity<InfoLevel>,
 
     /// Flake reference containing the configuration
-    #[arg(short = 'F', long, global = true, value_name = "FLAKE-URI[#NAME]", add = ArgValueCompleter::new(utils::complete_flake), conflicts_with_all = ["file", "attr"])]
+    #[arg(short = 'F', long, global = true, value_name = "FLAKE-URI[#NAME]", add = ArgValueCompleter::new(utils::complete_flake), conflicts_with_all = ["file", "attr"], env = "NIX_SECRETS_FLAKE")]
     pub(crate) flake: Option<String>,
 
     /// Path to the file containing the configuration
@@ -42,12 +42,19 @@ pub struct Args {
         long,
         global = true,
         value_name = "PATH",
-        conflicts_with = "flake"
+        conflicts_with = "flake",
+        env = "NIX_SECRETS_FILE"
     )]
     pub(crate) file: Option<String>,
 
     /// Module system name of the configuration
-    #[arg(short = 'm', long, global = true, value_name = "SYSTEM")]
+    #[arg(
+        short = 'm',
+        long,
+        global = true,
+        value_name = "SYSTEM",
+        env = "NIX_SECRETS_MODULE_SYSTEM"
+    )]
     pub(crate) module_system: Option<ModuleSystemArg>,
 
     /// Flake output containing the configuration (e.g. nixosConfigurations)
@@ -56,12 +63,19 @@ pub struct Args {
         long,
         global = true,
         value_name = "OUTPUT-NAME",
-        conflicts_with = "module_system"
+        conflicts_with = "module_system",
+        env = "NIX_SECRETS_OUTPUT_NAME"
     )]
     pub(crate) output_name: Option<String>,
 
     /// Attribute path in the file given by `--file` containing the configuration
-    #[arg(short = 'A', long, global = true, value_name = "ATTR-PATH")]
+    #[arg(
+        short = 'A',
+        long,
+        global = true,
+        value_name = "ATTR-PATH",
+        env = "NIX_SECRETS_ATTR"
+    )]
     pub(crate) attr: Option<String>,
 
     /// Use the home-manager profile of the given user inside the host configuration
