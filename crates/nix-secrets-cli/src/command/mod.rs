@@ -5,7 +5,7 @@ use std::{
 
 use clap::{CommandFactory as _, Parser, Subcommand, ValueEnum, error::ErrorKind};
 use clap_complete::ArgValueCompleter;
-use clap_verbosity_flag::Verbosity;
+use clap_verbosity_flag::{InfoLevel, Verbosity};
 use eyre::Ok;
 
 use edit::EditCommand;
@@ -30,7 +30,7 @@ pub struct Args {
     command: Command,
 
     #[command(flatten)]
-    verbose: Verbosity,
+    verbose: Verbosity<InfoLevel>,
 
     /// Flake reference containing the configuration
     #[arg(short = 'F', long, global = true, value_name = "FLAKE-URI[#NAME]", add = ArgValueCompleter::new(utils::complete_flake), conflicts_with_all = ["file", "attr"])]

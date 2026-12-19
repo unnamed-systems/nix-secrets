@@ -1,11 +1,11 @@
-use clap_verbosity_flag::Verbosity;
+use clap_verbosity_flag::{InfoLevel, Verbosity};
 use tracing::{Level, level_filters::LevelFilter};
 use tracing_error::ErrorLayer;
 use tracing_subscriber::{
     Layer as _, Registry, fmt, layer::SubscriberExt as _, util::SubscriberInitExt as _,
 };
 
-pub fn init_logger(verbosity: Option<Verbosity>) {
+pub fn init_logger(verbosity: Option<Verbosity<InfoLevel>>) {
     let _ = color_eyre::config::HookBuilder::default()
         .display_env_section(false)
         .install();
