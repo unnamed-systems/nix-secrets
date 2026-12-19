@@ -2,7 +2,7 @@
   description = "A postmodern secrets manager for NixOS";
 
   inputs = {
-    nixpkgs.url = "https://nixos.org/channels/nixos-unstable/nixexprs.tar.zst";
+    nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
   };
 
   outputs =
