@@ -88,7 +88,7 @@ pub fn eval_build_command(
         .replace("{{attr}}", &attr)
         .replace("{{outputName}}", &output_name)
         .replace("{{configurationName}}", &configuration_name);
-    trace!("Parsed base eval command: {env_cmd_str:?}");
+    trace!("Parsed manifest build command: `{env_cmd_str}`");
 
     let cmd = shlex::split(&env_cmd_str).ok_or_eyre("Failed to parse the nix build command")?;
     let program = cmd

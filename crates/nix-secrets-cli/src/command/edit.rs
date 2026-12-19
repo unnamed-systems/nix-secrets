@@ -241,7 +241,6 @@ fn editor_hook(mut mem_file: &mut File, fd_path: &str, editor: &str) -> Result<Z
 
 fn get_editor_cmd(fd_path: &str, editor: &str) -> Result<Command> {
     let (editor_bin, args) = utils::split_editor(editor)?;
-    trace!("Using editor: {editor_bin}");
 
     let bin_name = Path::new(&editor_bin)
         .file_name()
@@ -269,6 +268,10 @@ fn get_editor_cmd(fd_path: &str, editor: &str) -> Result<Command> {
         }
         _ => {}
     }
+
+    let program = cmd.get_program().to_string_lossy();
+    let args: Vec<_> = cmd.get_args().map(|arg| arg.to_string_lossy()).collect();
+    info!("Using editor: `{} {}`", program, args.join(" "));
 
     cmd.arg(fd_path);
     Ok(cmd)
