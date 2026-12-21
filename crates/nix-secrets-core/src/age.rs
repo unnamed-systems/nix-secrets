@@ -106,7 +106,7 @@ pub fn get_identities_paths(
 ) -> Result<Vec<Box<dyn age::Identity + Send + Sync>>> {
     paths
         .iter()
-        .filter(|path| path.is_file())
+        .filter(|path| path.is_file() || path.is_symlink())
         .filter_map(|path| fs::read(path).map(Zeroizing::new).ok())
         .try_fold(Vec::new(), |mut acc, contents| {
             acc.extend(get_identities(Cursor::new(contents.as_slice()))?);
