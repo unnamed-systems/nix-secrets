@@ -55,8 +55,8 @@ The module automatically adds the `nix-secrets` CLI to
 
 On [finix](https://github.com/finix-community/finix) import `inputs.nix-secrets.finixModules.default` instead. 
 finix has no systemd so secrets are activated by the system activation scripts 
-Since finix systems are not `nixosConfigurations`, point the CLI at the output that holds them, e.g.
-`nix-secrets --flake .#host --output-name finixConfigurations edit <secret-name>`.
+The CLI looks for finix systems in the `finixConfigurations` flake output, so you should pass the module system, e.g.
+`nix-secrets --flake .#host --module-system finix edit <secret-name>`.
 
 ### Key Generation
 
