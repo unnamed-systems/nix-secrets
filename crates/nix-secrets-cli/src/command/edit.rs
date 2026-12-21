@@ -2,7 +2,7 @@ use std::{
     env,
     ffi::OsStr,
     fs::{self, File, OpenOptions},
-    io::{self, Read as _, Seek as _, SeekFrom, Write as _},
+    io::{self, IsTerminal as _, Read as _, Seek as _, SeekFrom, Write as _},
     ops::{Deref, DerefMut},
     os::{fd::AsRawFd as _, unix::fs::OpenOptionsExt as _},
     path::{Path, PathBuf},
@@ -147,7 +147,8 @@ impl CommandTrait for EditCommand {
         let pre_edit_hash = hash_bytes(&decrypted)?;
 
         let editor = env::var("EDITOR").unwrap_or_else(|_| "vi".to_string());
-        let edit_result = if utils::is_stdin(&editor) {
+        let is_stdin = utils::is_stdin(&editor) || !io::stdin().is_terminal();
+        let edit_result = if is_stdin {
             let mut buf = Zeroizing::new(Vec::new());
             io::stdin()
                 .read_to_end(&mut buf)
