@@ -16,7 +16,7 @@ in
         - `{{versionCli}}` - version of the CLI, e.g. `"1.0.0"`,
         - `{{isFlake}}` - `true` if `--flake` was passed, `false` otherwise,
         - `{{path}}` - absolute path to the flake (for `--flake`) or to the configuration file (for `--file`),
-        - `{{moduleSystem}}` - `"nixos"`, `"home-manager"`, or `"nix-darwin"`; `""` when `{{outputName}}` is set,
+        - `{{moduleSystem}}` - `"nixos"`, `"home-manager"`, `"nix-darwin"`, or `"finix"`; `""` when `{{outputName}}` is set,
         - `{{configPrefix}}` - JSON-encoded list of strings representing the attribute path prefix in `config` leading to the target module system where the `nix-secrets` module is imported, e.g. `"[]"` or `"[\"home-manager\",\"users\",\"alice\"]"`,
         - `{{manifestArgs}}` - JSON-encoded attrset with arguments for generating the manifest, e.g. `"{\"withAllGenerators\":true}"`,
         - `{{attr}}` - attribute in `{{path}}` to evaluate (for `--file` only, `""` for `--flake`),
