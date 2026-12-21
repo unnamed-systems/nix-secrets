@@ -9,6 +9,7 @@ use nix_secrets_core::{
 use std::{
     collections::{HashMap, HashSet},
     io::Write as _,
+    path::PathBuf,
     process::Command,
 };
 
@@ -51,36 +52,36 @@ impl CommandTrait for RegenerateCommand {
         };
 
         let manifest = utils::eval_manifest(root, &manifest_options)?;
-        let storage_path = root
-            .storage
-            .as_ref()
-            .or(manifest.storage_path.as_ref())
-            .ok_or_eyre("No storage path provided")?;
-
-        if !storage_path.is_dir() {
-            bail!(
-                "Storage path `{}` is not a directory",
-                storage_path.display()
-            );
-        }
+        let mut secret_paths: HashMap<String, PathBuf> = HashMap::new();
 
         let mut requested = self.secrets.iter().collect::<HashSet<_>>();
 
-        let secrets: Vec<Secret> = manifest
+        let mut secrets: Vec<Secret> = manifest
             .secrets
             .into_iter()
             .filter(|s| {
-                requested.remove(&s.name)
-                    || s.generator.is_some()
-                        && (self.all
-                            || (self.missing
-                                && !storage_path
-                                    .join(&s.name)
-                                    .with_added_extension(SECRETS_EXTENSION)
-                                    .try_exists()
-                                    .unwrap_or(false)))
+                requested.remove(&s.name) || s.generator.is_some() && (self.all || self.missing)
             })
             .map(|s| {
+                if !check_secret_name(&s.name) {
+                    bail!("Secret name `{}` contains illegal path components", s.name)
+                }
+                let storage_path = root
+                    .storage
+                    .as_ref()
+                    .or(s.storage_path.as_ref())
+                    .or(manifest.storage_path.as_ref())
+                    .ok_or_eyre("No storage path provided")?;
+                ensure!(
+                    storage_path.is_dir(),
+                    "Storage path `{}` is not a directory",
+                    storage_path.display()
+                );
+                let path = storage_path
+                    .join(&s.name)
+                    .append_extension(SECRETS_EXTENSION);
+
+                secret_paths.insert(s.name.clone(), path);
                 ensure!(
                     s.generator.is_some(),
                     "Secret `{}` has no generator",
@@ -89,6 +90,14 @@ impl CommandTrait for RegenerateCommand {
                 Ok(s)
             })
             .collect::<eyre::Result<_>>()?;
+
+        if self.missing {
+            secrets.retain(|s| {
+                secret_paths
+                    .get(&s.name)
+                    .is_some_and(|p| !p.try_exists().unwrap_or(false))
+            });
+        }
 
         if let Some(missing) = requested.into_iter().next() {
             bail!("Secret `{missing}` is not present in the Nix configuration");
@@ -122,9 +131,10 @@ impl CommandTrait for RegenerateCommand {
                 if !check_secret_name(&s.name) {
                     bail!("Secret name `{}` contains illegal path components", s.name)
                 }
-                let path_str = storage_path
-                    .join(&s.name)
-                    .append_extension(SECRETS_EXTENSION)
+                let path_str = secret_paths
+                    .get(&s.name.clone())
+                    .expect("Secret path not found for secret?")
+                    .clone()
                     .into_os_string()
                     .into_string()
                     .map_err(|e| eyre::eyre!("Secret path contains invalid Unicode: {e:?}"))?;
@@ -169,9 +179,9 @@ impl CommandTrait for RegenerateCommand {
 
         #[expect(clippy::iter_over_hash_type, reason = "We don't care about order here")]
         for (secret, plaintext) in regenerated {
-            let resulting_path = storage_path
-                .join(&secret.name)
-                .append_extension(SECRETS_EXTENSION);
+            let resulting_path = secret_paths
+                .get(&secret.name)
+                .expect("Secret path not found for secret?");
             let output = resulting_path.to_str().map(String::from);
             let mut writer = OutputWriter::new(output, true, OutputFormat::Text, 0o644, false)
                 .wrap_err_with(|| {
