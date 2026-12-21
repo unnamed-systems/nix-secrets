@@ -17,7 +17,6 @@ let
       \> [!NOTE]
       \> On NixOS this triggers system units. On Home Manager and Hjem it triggers
       \> user units. On nix-darwin these options are ignored.
-      \> On finix, enabling secrets or templates that set them is an error.
     '';
 
   mkTrigger =

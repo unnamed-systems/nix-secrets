@@ -10,6 +10,5 @@
     (lib.modules.importApply ../parts/permissions.nix { moduleSystem = "finix"; })
 
     ./activate
-    ./triggers.nix
   ];
 }
