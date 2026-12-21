@@ -65,8 +65,7 @@ impl Serialize for ManifestOptions {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ModuleSystem {
     HomeManager,
     Nixos,
@@ -89,6 +88,16 @@ impl FromStr for ModuleSystem {
     }
 }
 
+impl<'de> serde::Deserialize<'de> for ModuleSystem {
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = String::deserialize(deserializer)?;
+        s.parse().map_err(serde::de::Error::custom)
+    }
+}
+
 impl Display for ModuleSystem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let s = match self {
@@ -100,6 +109,15 @@ impl Display for ModuleSystem {
         };
 
         write!(f, "{s}")
+    }
+}
+
+impl serde::Serialize for ModuleSystem {
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.collect_str(self)
     }
 }
 
