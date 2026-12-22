@@ -86,6 +86,19 @@
           docs = pkgs.callPackage ./docs { inherit self; };
         }
       );
+
+      overlays = {
+        default = self.overlays.nix-secrets;
+        nix-secrets = final: _prev: {
+          nix-secrets-unwrapped = final.callPackage ./packages/nix-secrets-unwrapped.nix { };
+          nix-secrets-activate-unwrapped =
+            final.callPackage ./packages/nix-secrets-activate-unwrapped.nix
+              { };
+
+          nix-secrets = final.callPackage ./packages/nix-secrets.nix { };
+          nix-secrets-activate = final.callPackage ./packages/nix-secrets-activate.nix { };
+        };
+      };
     };
 
   nixConfig = {
