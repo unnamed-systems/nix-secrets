@@ -660,7 +660,9 @@ fn get_generation_directory(module_system: &ModuleSystem, base_dir: &str) -> Res
             let result = PathBuf::from(base_dir.replace("{{RUNTIME_DIR}}", &runtime_dir));
             Ok(result)
         }
-        ModuleSystem::Nixos | ModuleSystem::NixDarwin => Ok(PathBuf::from(base_dir)),
+        ModuleSystem::Nixos | ModuleSystem::NixDarwin | ModuleSystem::Finix => {
+            Ok(PathBuf::from(base_dir))
+        }
     }
 }
 fn replace_template_keys(

@@ -40,6 +40,11 @@
         nix-secrets = ./nix/nixos/default.nix;
       };
 
+      finixModules = {
+        default = self.finixModules.nix-secrets;
+        nix-secrets = ./nix/finix/default.nix;
+      };
+
       darwinModules = {
         default = self.darwinModules.nix-secrets;
         nix-secrets = ./nix/nix-darwin/default.nix;
