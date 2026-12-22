@@ -257,23 +257,26 @@ fn main() -> Result<()> {
                             gen_dir.display()
                         )
                     })?
-                    .map(|entry| {
-                        let entry =
-                            entry.wrap_err("Failed to read a generation directory entry")?;
-                        let file_name = entry.file_name();
-                        let name = file_name.to_str().ok_or_else(|| {
-                            eyre!("Invalid UTF-8 in directory entry: {file_name:?}")
-                        })?;
+                    .filter_map(|entry| {
+                        || -> Result<Option<(usize, PathBuf)>> {
+                            let entry =
+                                entry.wrap_err("Failed to read a generation directory entry")?;
+                            let file_name = entry.file_name();
 
-                        let generation: usize = name.parse().wrap_err_with(|| {
-                            format!("Failed to parse generation from '{name}'")
-                        })?;
+                            let Some(generation) = file_name
+                                .to_str()
+                                .and_then(|name| name.parse::<usize>().ok())
+                            else {
+                                return Ok(None);
+                            };
 
-                        trace!(
-                            "Found existing generation {generation} in {}",
-                            gen_dir.display()
-                        );
-                        Ok((generation, entry.path()))
+                            trace!(
+                                "Found existing generation {generation} in {}",
+                                gen_dir.display()
+                            );
+                            Ok(Some((generation, entry.path())))
+                        }()
+                        .transpose()
                     })
                     .try_fold(
                         (0, Vec::new()),
@@ -517,6 +520,7 @@ pub fn rename_exchange<Fd: AsFd>(
     #[cfg(target_os = "macos")]
     {
         use nix::NixPath;
+        use nix::libc;
         use std::os::fd::AsRawFd as _;
         let res = old_path.with_nix_path(|c_old| {
             new_path.with_nix_path(|c_new| unsafe {

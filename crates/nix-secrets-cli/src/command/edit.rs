@@ -301,20 +301,20 @@ fn edit_in_ram(initial_data: &[u8], editor: &str) -> Result<Zeroizing<Vec<u8>>> 
             fcntl::{FcntlArg, FdFlag, fcntl},
             unistd::{mkstemp, unlink},
         };
-        use std::os::fd::FromRawFd;
 
-        let (raw_fd, temp_path) =
+        let (owned_fd, temp_path) =
             mkstemp("/tmp/nix-secrets-edit.XXXXXX").wrap_err("Failed to create temporary file")?;
 
         let _ = unlink(&temp_path);
 
-        let flags = fcntl(raw_fd, FcntlArg::F_GETFD)
+        let flags = fcntl(&owned_fd, FcntlArg::F_GETFD)
             .map(FdFlag::from_bits_retain)
             .wrap_err("Failed to get FD flags")?;
-        fcntl(raw_fd, FcntlArg::F_SETFD(flags & !FdFlag::FD_CLOEXEC))
+        fcntl(&owned_fd, FcntlArg::F_SETFD(flags & !FdFlag::FD_CLOEXEC))
             .wrap_err("Failed to clear FD_CLOEXEC")?;
 
-        let mut mem_file = unsafe { File::from_raw_fd(raw_fd) };
+        let raw_fd = owned_fd.as_raw_fd();
+        let mut mem_file = File::from(owned_fd);
 
         mem_file.write_all(initial_data)?;
         mem_file.flush()?;
