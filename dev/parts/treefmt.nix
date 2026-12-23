@@ -8,17 +8,17 @@
 
       programs = {
 
-        nixfmt = {
-          enable = true;
-          strict = true;
-          priority = 1;
-        };
         deadnix = {
           enable = true;
-          priority = 2;
+          priority = 1;
         };
         statix = {
           enable = true;
+          priority = 2;
+        };
+        nixfmt = {
+          enable = true;
+          strict = true;
           priority = 3;
         };
 
