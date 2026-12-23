@@ -5,6 +5,11 @@
     # https://flake.parts/options/treefmt-nix.html
     treefmt = {
       projectRootFile = "flake.nix";
+      settings.excludes = [
+        "flake.lock"
+        "Cargo.lock"
+        "*.enc"
+      ];
 
       programs = {
 
@@ -43,15 +48,17 @@
 
         taplo = {
           enable = true;
-          settings = {
-            formatting = {
-              reorder_arrays = true;
-              align_entries = true;
-              allowed_blank_lines = 1;
-            };
+          settings.formatting = {
+            reorder_arrays = true;
+            align_entries = true;
+            allowed_blank_lines = 1;
           };
         };
 
+        pinact = {
+          enable = true;
+          priority = 1;
+        };
         yamlfmt = {
           enable = true;
           settings.formatter = {
@@ -61,10 +68,15 @@
             trim_trailing_whitespace = true;
             eof_newline = true;
           };
+          priority = 2;
         };
-
         actionlint = {
           enable = true;
+          priority = 3;
+        };
+        zizmor = {
+          enable = true;
+          priority = 4;
         };
 
         xmllint = {
