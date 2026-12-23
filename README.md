@@ -95,7 +95,10 @@ repository and configure the module:
     recipientAliases = {
       master = "age14e2jdmau7tpau9emcn6gmg26vfl0uyf6cfd9lz85jml6ttv9wq2qphps4t";
       ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuUsB0HH//1qkvgQMWTEoNd0riZpk+8A5w1Ep2vGKk0";
-      all = [ "master" "ssh" ];
+      all = [
+        "master"
+        "ssh"
+      ];
     };
 
     # Recipients automatically added to every secret.

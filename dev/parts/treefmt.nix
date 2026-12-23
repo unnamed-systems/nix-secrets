@@ -35,6 +35,10 @@
             ps.mdformat-gfm
             ps.mdformat-gfm-alerts
             ps.mdformat-footnote
+            ((ps.mdformat-nix-alejandra.override { alejandra = ps.pkgs.nixfmt; }).overridePythonAttrs (_: {
+              doCheck = false;
+            }))
+          ];
         };
 
         taplo = {

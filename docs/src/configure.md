@@ -52,11 +52,13 @@ For example:
 {
   security.nix-secrets = {
     secrets = {
-      sshkey = { # Will result in a secret owned by `user` (no group!) with the `-rw-------` permissions.
+      sshkey = {
+        # Will result in a secret owned by `user` (no group!) with the `-rw-------` permissions.
         mode = "0600";
         owner = "user";
       };
-      "services/navidrome/apiKey" = { # Will result in a secret owned by a user with the uid of `1000` and the group `media` with the `-r--------` permissions.
+      "services/navidrome/apiKey" = {
+        # Will result in a secret owned by a user with the uid of `1000` and the group `media` with the `-r--------` permissions.
         mode = "400";
         owner = 1000;
         group = "media";
@@ -261,7 +263,8 @@ Your generators can also reference existing ones:
       format ? null,
     }:
     {
-      ssh = { # References the default `ssh` generator
+      ssh = {
+        # References the default `ssh` generator
         type = "ed25519";
         inherit format;
       };
