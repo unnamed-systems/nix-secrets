@@ -34,7 +34,7 @@ So, as you may've guessed, if you use a non-standard installation of Nix, be it 
 
 To enable nix-secrets, set `security.nix-secrets.enable` to `true`.
 
-To define secrets, as you may've learned from the README, you have to set the `security.nix-secrets.secrets.<name>` option. 
+To define secrets, as you may've learned from the README, you have to set the `security.nix-secrets.secrets.<name>` option.
 
 The `name` option is important, as `nix-secrets` is the one managing your secret placement, unlike in `sops-nix` or `agenix`. Think of the name as the path in the storage directory too — if you have a secret named `cloudflare/dnsToken` it will end up in `./cloudflare/dnsToken.enc` inside your storage directory.
 
@@ -68,7 +68,6 @@ For example:
 
 Do note that you can **not** set the `owner` or `group` for secrets marked as `neededForUsers`.
 
-
 ### Recipients
 
 Every secret has a `recipients` option. This option accepts either raw recipients or aliases defined in `security.nix-secrets.recipientAliases`. In addition, `security.nix-secrets.defaultRecipients` lets you specify recipients that are automatically added to every secret. To disable the default recipients for a specific secret, set `recipients = lib.mkForce [ ... ]`. Every alias can take multiple recipients. The following example demonstrates how this works:
@@ -96,7 +95,7 @@ Every secret has a `recipients` option. This option accepts either raw recipient
 
 ### Path
 
-To actually use the secret you need its path. You would usually pass it to a NixOS option, say, `services.vaultwarden.environmentFile`. 
+To actually use the secret you need its path. You would usually pass it to a NixOS option, say, `services.vaultwarden.environmentFile`.
 
 This is where you'd use the `path` option, which is a path to the resulting decrypted secret file. For example:
 
@@ -108,12 +107,12 @@ This is where you'd use the `path` option, which is a path to the resulting decr
 }
 ```
 
-However, this is not all. You can also set the `path` option when creating the secret. If you do so, `nix-secrets` will symlink your file to your desired location. 
-
+However, this is not all. You can also set the `path` option when creating the secret. If you do so, `nix-secrets` will symlink your file to your desired location.
 
 This can be useful when dealing with programs that don't allow you to pass a file for secrets, instead expecting one on disk in a particular location.
 
 For example:
+
 ```nix
 {
   security.nix-secrets = {
@@ -131,6 +130,7 @@ The activation script runs after NixOS creates the users. This means that it's n
 To actually do that, you should set the `neededForUsers` secret option. This makes the secret be decrypted to `/run/nix-secrets-for-users` before user creation. Due to this, it's impossible to set `owner` and `group` options for such secrets.
 
 For example:
+
 ```nix
 {
   security.nix-secrets.secrets.password.neededForUsers = true;
@@ -148,6 +148,7 @@ For example:
 If you are using impermanence, make sure your age identities are loaded early enough. You have two choices.
 
 1. Make sure the identity is on a filesystem loaded before the activation script.
+
 ```nix
 {
   security.nix-secrets.identityPaths = [ "/persist/home/user/keys.txt" ];
@@ -155,6 +156,7 @@ If you are using impermanence, make sure your age identities are loaded early en
 ```
 
 2. Persist the filesystem the key is on.
+
 ```nix
 {
   fileSystems."/home/user".neededForBoot = true;
@@ -187,7 +189,7 @@ Templates support the same options as secrets, namely `owner`, `group`, `mode`, 
 
 ## Generators
 
-Secrets can support generators to bootstrap secret values or derive secrets based on other secrets. 
+Secrets can support generators to bootstrap secret values or derive secrets based on other secrets.
 
 Each generator is a function that accepts an attribute set of arguments and returns a package or a generator specification.
 

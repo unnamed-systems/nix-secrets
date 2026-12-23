@@ -20,6 +20,10 @@
           enable = true;
           priority = 3;
         };
+
+        mdformat = {
+          enable = true;
+        };
       };
     };
   };
