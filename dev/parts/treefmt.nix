@@ -1,7 +1,7 @@
 { inputs, ... }: {
   imports = [ inputs.treefmt-nix.flakeModule ];
 
-  perSystem = _: {
+  perSystem = { pkgs, lib, ... }: {
     # https://flake.parts/options/treefmt-nix.html
     treefmt = {
       projectRootFile = "flake.nix";
@@ -13,25 +13,38 @@
 
       programs = {
 
+        nixf-diagnose = {
+          enable = true;
+          ignore = [
+            # Broken
+            "sema-primop-unknown"
+          ];
+          package = pkgs.writeShellApplication {
+            name = "nixf-diagnose";
+            text = ''
+              ${lib.getExe pkgs.nixf-diagnose} "$@" || exit $(( $? == 1 ? 0 : $? ))
+            '';
+          };
+          priority = 1;
+        };
         deadnix = {
           enable = true;
-          priority = 1;
+          priority = 2;
         };
         statix = {
           enable = true;
-          priority = 2;
+          priority = 3;
         };
         nixfmt = {
           enable = true;
           strict = true;
-          priority = 3;
+          priority = 4;
         };
 
         rustfmt = {
           enable = true;
           edition =
-            (builtins.fromTOML (builtins.readFile (inputs.nix-secrets + /Cargo.toml)))
-            .workspace.package.edition;
+            (fromTOML (builtins.readFile (inputs.nix-secrets + /Cargo.toml))).workspace.package.edition;
         };
 
         mdformat = {

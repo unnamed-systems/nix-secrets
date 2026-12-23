@@ -60,7 +60,7 @@ in
         If set to `null`, version checks are disabled.
       '';
       type = lib.types.nullOr lib.types.str;
-      default = (builtins.fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version;
+      default = (fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version;
       defaultText = lib.literalExpression "(builtins.fromTOML (builtins.readFile ../../../Cargo.toml)).workspace.package.version";
       example = null;
       internal = true;

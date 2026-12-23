@@ -131,7 +131,7 @@ in
               Update `nixBuildCommand` (if it is wrapped in the CLI, update the CLI itself) to the same minor version as the module.
             '';
           call (
-            builtins.removeAttrs args [
+            removeAttrs args [
               "versionCli"
               "versionNixBuildCommand"
             ]

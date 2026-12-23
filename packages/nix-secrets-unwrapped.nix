@@ -6,7 +6,7 @@
 }:
 let
   cargoFileWorkspace = builtins.fromTOML (builtins.readFile ../Cargo.toml);
-  cargoFile = builtins.fromTOML (builtins.readFile ../crates/nix-secrets-cli/Cargo.toml);
+  cargoFile = fromTOML (builtins.readFile ../crates/nix-secrets-cli/Cargo.toml);
 in
 rustPlatform.buildRustPackage (self: {
   # `cargoFileWorkspace` is used for `pname`, since that is the default package.

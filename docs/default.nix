@@ -18,7 +18,7 @@ let
       rustPlatform,
       fetchFromGitHub,
     }:
-    rustPlatform.buildRustPackage rec {
+    rustPlatform.buildRustPackage {
       pname = "mdbook-treesitter";
       version = "1.1.0";
 

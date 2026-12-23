@@ -1,6 +1,6 @@
 { rustPlatform, ... }:
 let
-  cargo = builtins.fromTOML (builtins.readFile ./Cargo.toml);
+  cargo = fromTOML (builtins.readFile ./Cargo.toml);
 in
 rustPlatform.buildRustPackage {
   pname = cargo.package.name;

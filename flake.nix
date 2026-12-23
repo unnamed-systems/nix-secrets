@@ -65,7 +65,7 @@
                 description = "nix-secrets ${variant} template (${mode})";
                 path = ./templates/${mode}/${variant};
               }
-            ) (builtins.readDir (./templates/${mode}))
+            ) (builtins.readDir ./templates/${mode})
           )
           (
             lib.filterAttrs (name: type: type == "directory" && !lib.hasPrefix "." name) (

@@ -201,7 +201,7 @@ in
         inherit versionCli;
         inherit versionNixBuildCommand;
       }
-      // builtins.removeAttrs args [
+      // removeAttrs args [
         "versionCli"
         "versionNixBuildCommand"
       ]
