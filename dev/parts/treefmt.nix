@@ -59,6 +59,10 @@
           enable = true;
         };
 
+        xmllint = {
+          enable = true;
+        };
+
       };
     };
   };
