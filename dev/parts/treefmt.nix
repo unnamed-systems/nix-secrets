@@ -31,6 +31,10 @@
 
         mdformat = {
           enable = true;
+          plugins = ps: [
+            ps.mdformat-gfm
+            ps.mdformat-gfm-alerts
+            ps.mdformat-footnote
         };
 
         taplo = {
