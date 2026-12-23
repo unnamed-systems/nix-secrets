@@ -23,6 +23,6 @@
       pq ? true,
     }:
     pkgs.writeShellScript "age-key-generator" ''
-      ${pkgs.age}/bin/age-keygen${lib.optionalString pq " -pq"}
+      ${pkgs.age}/bin/age-keygen -pq="${lib.boolToString pq}"
     '';
 }
