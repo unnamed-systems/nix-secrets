@@ -7,6 +7,7 @@
       projectRootFile = "flake.nix";
 
       programs = {
+
         nixfmt = {
           enable = true;
           strict = true;
@@ -42,6 +43,22 @@
             };
           };
         };
+
+        yamlfmt = {
+          enable = true;
+          settings.formatter = {
+            retain_line_breaks_single = true;
+            scan_folded_as_literal = true;
+            pad_line_comments = 2;
+            trim_trailing_whitespace = true;
+            eof_newline = true;
+          };
+        };
+
+        actionlint = {
+          enable = true;
+        };
+
       };
     };
   };
