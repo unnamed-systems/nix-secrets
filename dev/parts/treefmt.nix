@@ -31,6 +31,17 @@
         mdformat = {
           enable = true;
         };
+
+        taplo = {
+          enable = true;
+          settings = {
+            formatting = {
+              reorder_arrays = true;
+              align_entries = true;
+              allowed_blank_lines = 1;
+            };
+          };
+        };
       };
     };
   };

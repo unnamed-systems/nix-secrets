@@ -15,23 +15,23 @@ path = "src/main.rs"
 [dependencies]
 nix-secrets-core.workspace = true
 
-tracing.workspace = true 
-tracing-error.workspace = true 
-tracing-subscriber.workspace = true
-thiserror.workspace = true
-eyre.workspace = true
-nix.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-age.workspace = true 
-clap.workspace = true 
-clap_complete.workspace = true
+tracing.workspace             = true
+tracing-error.workspace       = true
+tracing-subscriber.workspace  = true
+thiserror.workspace           = true
+eyre.workspace                = true
+nix.workspace                 = true
+serde.workspace               = true
+serde_json.workspace          = true
+age.workspace                 = true
+clap.workspace                = true
+clap_complete.workspace       = true
 clap-verbosity-flag.workspace = true
 
-shlex = { version = "2.0.1", default-features = false }
-sha2 = "0.10.0"
-dirs = "6.0.0"
-chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+shlex      = { version = "2.0.1", default-features = false }
+sha2       = "0.10.0"
+dirs       = "6.0.0"
+chrono     = { version = "0.4.45", default-features = false, features = ["clock"] }
 scopeguard = "1.2.0"
 
 [lints]

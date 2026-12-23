@@ -1,65 +1,80 @@
 [workspace.package]
-name = "nix-secrets"
-version = "0.13.1"
+name         = "nix-secrets"
+version      = "0.13.1"
 rust-version = "1.94.0"
-license = "EUPL-1.2"
-edition = "2024"
-repository = "https://github.com/unnamed-systems/nix-secrets"
+license      = "EUPL-1.2"
+edition      = "2024"
+repository   = "https://github.com/unnamed-systems/nix-secrets"
 
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members  = ["crates/*"]
 
 [workspace.dependencies]
 nix-secrets-core = { path = "./crates/nix-secrets-core" }
 
-serde = { version = "1.0.229", features = [ "derive" ] }
+serde      = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 
-age = { version = "0.13", default-features = false, features = ["cli-common", "ssh", "armor", "plugin", "legacy"] }
+age = { version = "0.13", default-features = false, features = [
+  "armor",
+  "cli-common",
+  "legacy",
+  "plugin",
+  "ssh",
+] }
 eyre = { version = "0.6.12", features = ["track-caller"] }
-nix = { version = "0.31.3", features = ["user", "hostname", "fs", "mount", "signal", "mman"] }
+nix = { version = "0.31.3", features = [
+  "fs",
+  "hostname",
+  "mman",
+  "mount",
+  "signal",
+  "user",
+] }
 thiserror = "2.0.19"
 tracing = { version = "0.1.44", features = ["max_level_trace"] }
 tracing-error = "0.2.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 clap = { version = "4.6.4", features = ["derive", "env"] }
 clap_complete = { version = "4.6.9", features = ["unstable-dynamic"] }
-clap-verbosity-flag = { version = "3.0.4", default-features = false, features = ["tracing"] }
+clap-verbosity-flag = { version = "3.0.4", default-features = false, features = [
+  "tracing",
+] }
 
 [profile.dev]
 opt-level = 0
-debug = 0
-panic = "unwind"
+debug     = 0
+panic     = "unwind"
 
 [profile.release]
-opt-level = "z"
-strip = true
-lto = true
+opt-level     = "z"
+strip         = true
+lto           = true
 codegen-units = 1
-panic = "abort"
+panic         = "abort"
 
 [workspace.lints.clippy]
-nursery = { level = "deny", priority = -1 }
+nursery  = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
-perf       = { level = "warn", priority = -1 }
+perf     = { level = "warn", priority = -1 }
 
 missing_errors_doc = "allow"
-too_many_lines = "allow"
+too_many_lines     = "allow"
 too_many_arguments = "allow"
 
-unwrap_used = "deny"
-expect_used = "deny"
-indexing_slicing = "deny"
-arithmetic_side_effects = "deny"
-unimplemented = "deny"
+unwrap_used                = "deny"
+expect_used                = "deny"
+indexing_slicing           = "deny"
+arithmetic_side_effects    = "deny"
+unimplemented              = "deny"
 unchecked_time_subtraction = "deny"
-todo = "deny"
-string_slice = "deny"
-panic_in_result_fn = "deny"
-panic = "deny"
-exit = "deny"
-as_conversions = "deny"
+todo                       = "deny"
+string_slice               = "deny"
+panic_in_result_fn         = "deny"
+panic                      = "deny"
+exit                       = "deny"
+as_conversions             = "deny"
 
 [workspace.lints.cargo]
 unused_workspace_package_fields = "allow"

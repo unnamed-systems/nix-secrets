@@ -1,8 +1,8 @@
 [book]
-title = "nix-secrets"
-authors = ["nix-secrets maintainers"]
+title       = "nix-secrets"
+authors     = ["nix-secrets maintainers"]
 description = "A postmodern secrets manager for NixOS."
-language = "en"
+language    = "en"
 
 [build]
 create-missing = false
@@ -11,7 +11,11 @@ create-missing = false
 git-repository-url = "https://github.com/unnamed-systems/nix-secrets"
 edit-url-template = "https://github.com/unnamed-systems/nix-secrets/edit/master/docs/{path}"
 additional-css = ["theme/pagetoc.css", "theme/tabs.css"]
-additional-js  = ["theme/pagetoc.js", "theme/tabs.js", "theme/no-edit-generated.js"]
+additional-js = [
+  "theme/no-edit-generated.js",
+  "theme/pagetoc.js",
+  "theme/tabs.js",
+]
 no-section-label = true
 sidebar-header-nav = false
 
@@ -19,7 +23,7 @@ sidebar-header-nav = false
 enable = false
 
 [preprocessor.treesitter]
-command = "mdbook-treesitter"
+command   = "mdbook-treesitter"
 languages = ["nix"]
 
 [preprocessor.pagetoc]
