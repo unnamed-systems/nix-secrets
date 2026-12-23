@@ -79,9 +79,12 @@
           priority = 4;
         };
 
-        xmllint = {
+        keep-sorted = {
           enable = true;
+          priority = -1;
         };
+
+        xmllint.enable = true;
 
       };
     };
