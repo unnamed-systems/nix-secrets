@@ -21,6 +21,13 @@
           priority = 3;
         };
 
+        rustfmt = {
+          enable = true;
+          edition =
+            (builtins.fromTOML (builtins.readFile (inputs.nix-secrets + /Cargo.toml)))
+            .workspace.package.edition;
+        };
+
         mdformat = {
           enable = true;
         };
