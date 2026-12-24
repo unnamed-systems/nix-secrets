@@ -1,16 +1,13 @@
-use std::{
-    fmt::{self, Display},
-    path::PathBuf,
-};
+use std::path::PathBuf;
 
-use clap::{CommandFactory as _, Parser, Subcommand, ValueEnum, error::ErrorKind};
+use clap::{CommandFactory as _, Parser, Subcommand, error::ErrorKind};
 use clap_complete::ArgValueCompleter;
 use clap_verbosity_flag::{InfoLevel, Verbosity};
 use eyre::Ok;
 
 use edit::EditCommand;
 use keygen::KeygenCommand;
-use nix_secrets_core::log::init_logger;
+use nix_secrets_core::{log::init_logger, model::ModuleSystem};
 use regenerate::RegenerateCommand;
 use rekey::RekeyCommand;
 
@@ -53,9 +50,10 @@ pub struct Args {
         long,
         global = true,
         value_name = "SYSTEM",
-        env = "NIX_SECRETS_MODULE_SYSTEM"
+        env = "NIX_SECRETS_MODULE_SYSTEM",
+        value_parser = clap::value_parser!(ModuleSystem)
     )]
-    pub(crate) module_system: Option<ModuleSystemArg>,
+    pub(crate) module_system: Option<ModuleSystem>,
 
     /// Flake output containing the configuration (e.g. nixosConfigurations)
     #[arg(
@@ -108,25 +106,6 @@ impl Args {
             (None, Some(file)) => Source::File(file),
             _ => unreachable!("Enforced by clap"),
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, ValueEnum)]
-pub enum ModuleSystemArg {
-    HomeManager,
-    Nixos,
-    NixDarwin,
-}
-
-impl Display for ModuleSystemArg {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let s = match self {
-            Self::HomeManager => "home-manager".to_owned(),
-            Self::Nixos => "nixos".to_owned(),
-            Self::NixDarwin => "nix-darwin".to_owned(),
-        };
-
-        write!(f, "{s}")
     }
 }
 

@@ -1,10 +1,4 @@
 { moduleSystem }:
-assert builtins.elem moduleSystem [
-  "hjem"
-  "home-manager"
-  "nix-darwin"
-  "nixos"
-];
 { lib, config, ... }:
 let
   cfg = config.security.nix-secrets;
@@ -29,6 +23,12 @@ let
     in
     if escape then builtins.toJSON path else path;
 
+  moduleSystemSupported = builtins.elem moduleSystem [
+    "hjem"
+    "home-manager"
+    "nix-darwin"
+    "nixos"
+  ];
   sshHostKeysSupported = builtins.elem moduleSystem [
     "nix-darwin"
     "nixos"
@@ -55,16 +55,17 @@ in
           absolute = null;
         }
       );
-      default = [
-        (defaultPath false)
-      ]
-      ++ lib.optionals sshHostKeysSupported (
-        map (k: k.path) (
-          builtins.filter (k: builtins.elem k.type supportedKeyTypes) config.services.openssh.hostKeys
-        )
-      );
+      default =
+        (lib.optional moduleSystemSupported (defaultPath false))
+        ++ lib.optionals sshHostKeysSupported (
+          map (k: k.path) (
+            builtins.filter (k: builtins.elem k.type supportedKeyTypes) config.services.openssh.hostKeys
+          )
+        );
       defaultText = lib.literalExpression ''
-        [ ${defaultPath true} ]${lib.optionalString sshHostKeysSupported ''
+        ${
+          if moduleSystemSupported then "[ ${defaultPath true} ]" else "[ ]"
+        }${lib.optionalString sshHostKeysSupported ''
 
           ++ map (k: k.path) (
             builtins.filter
