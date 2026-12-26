@@ -20,19 +20,21 @@ let
 in
 {
   perSystem = { pkgs, system, ... }: {
-    checks = lib.genAttrs' files (
-      file:
-      lib.fix (finalAttrs: {
-        name = "test-${lib.removePrefix "vm-test-run-" finalAttrs.value.name}";
-        value = pkgs.callPackage file {
-          inherit shared inputs;
+    checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+      lib.genAttrs' files (
+        file:
+        lib.fix (finalAttrs: {
+          name = "test-${lib.removePrefix "vm-test-run-" finalAttrs.value.name}";
+          value = pkgs.callPackage file {
+            inherit shared inputs;
 
-          nixosModule = inputs.nix-secrets.nixosModules.default;
-          homeManagerModule = inputs.nix-secrets.homeManagerModules.default;
-          hjemModule = inputs.nix-secrets.hjemModules.default;
-          package = inputs.nix-secrets.packages.${system}.default;
-        };
-      })
+            nixosModule = inputs.nix-secrets.nixosModules.default;
+            homeManagerModule = inputs.nix-secrets.homeManagerModules.default;
+            hjemModule = inputs.nix-secrets.hjemModules.default;
+            package = inputs.nix-secrets.packages.${system}.default;
+          };
+        })
+      )
     );
   };
 }
