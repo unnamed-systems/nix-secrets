@@ -13,8 +13,14 @@ permissions:
 
 jobs:
   flake-checks:
-    name: Run flake checks
-    runs-on: ubuntu-latest
+    name: Run flake checks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
 
     steps:
@@ -36,6 +42,7 @@ jobs:
           primary-key: nix-${{ runner.os }}-${{ hashFiles('**/flake.lock') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
           gc-max-store-size-linux: 1G
+          gc-max-store-size-macos: 1G
           purge: true
           purge-prefixes: nix-${{ runner.os }}-
           purge-created: 0
