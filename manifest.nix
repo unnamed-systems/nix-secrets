@@ -85,7 +85,7 @@ let
         in
         s: if matchIdentifier s != null && !builtins.elem s nixKeywords then s else escapeNixString s;
 
-      showAttrPath = builtins.concatMapStringsSep "." escapeNixIdentifier;
+      showAttrPath = f: builtins.concatStringsSep "." (map f escapeNixIdentifier);
 
       getAttrByPath =
         attrPath: default: set:
