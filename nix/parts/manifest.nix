@@ -11,6 +11,19 @@ let
   keepEnabled = lib.filterAttrs (_name: value: value.enable);
   enabledSecrets = keepEnabled cfg.secrets;
   enabledTemplates = keepEnabled cfg.templates;
+
+  triggers =
+    value:
+    if moduleSystem == "finix" then
+      {
+        reload = value.finit.reload;
+        restart = value.finit.restart;
+      }
+    else
+      {
+        reload = value.reloadUnits;
+        restart = value.restartUnits;
+      };
 in
 {
   options.security.nix-secrets.manifest = lib.mkOption {
@@ -59,12 +72,12 @@ in
                   mode
                   templateKey
                   isSymlink
-                  reloadUnits
-                  restartUnits
                   storage
                   storagePath
                   trimTrailingNewline
                   ;
+
+                triggers = triggers value;
 
                 generator =
                   if builtins.elem value.name withGenerators || withAllGenerators then
@@ -83,9 +96,9 @@ in
                   group
                   mode
                   isSymlink
-                  reloadUnits
-                  restartUnits
                   ;
+
+                triggers = triggers value;
               }) enabledTemplates;
             }
           );

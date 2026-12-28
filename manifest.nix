@@ -146,7 +146,17 @@ let
           # https://github.com/nix-darwin/nix-darwin/blob/663d8b962a11cda261b6e9f14e03911fac94baf0/pkgs/nix-tools/darwin-rebuild.sh#L195
           import <darwin> { inherit configuration; }
         else if moduleSystem == "finix" then
-          throw "finix does not support `--file`, use `--flake` instead"
+          # https://github.com/finix-community/examples/blob/7572caa94d1497c7053b9c1566a8ef4eb3560041/installations/channels/system.nix
+          let
+            pkgs = import <nixpkgs> { };
+          in
+          (import <finix>).lib.finixSystem {
+            inherit (pkgs) lib;
+            modules = [
+              { nixpkgs.pkgs = pkgs; }
+              configuration
+            ];
+          }
         else
           throw "unreachable";
 
