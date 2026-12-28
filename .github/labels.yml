@@ -1,0 +1,46 @@
+- name: "0.kind: bug"
+  aliases: ["bug"]
+- name: "0.kind: enhancement"
+  aliases: ["enhancement"]
+- name: "0.kind: security"
+- name: "0.kind: chore"
+- name: "0.kind: question"
+  aliases: ["question"]
+
+- name: "1.area: cli"
+- name: "1.area: nix module"
+- name: "1.area: manifest builder"
+- name: "1.area: templates"
+- name: "1.area: packaging"
+- name: "1.area: infra"
+- name: "1.area: tests"
+- name: "1.area: documentation"
+  aliases: ["documentation"]
+
+- name: "2.platform: nixos"
+- name: "2.platform: darwin"
+- name: "2.platform: home-manager"
+- name: "2.platform: hjem"
+- name: "2.platform: finix"
+- name: "2.platform: unknown"
+
+- name: "3.priority: critical"
+- name: "3.priority: high"
+- name: "3.priority: low"
+
+- name: "5.breaking"
+- name: "5.deprecation"
+
+- name: "7.needs: reproduction"
+- name: "7.needs: documentation"
+- name: "7.needs: tests"
+
+- name: "8.has: documentation"
+- name: "8.has: tests"
+
+- name: "9.invalid"
+  aliases: ["invalid"]
+- name: "9.wontfix"
+  aliases: ["wontfix"]
+- name: "9.duplicate"
+  aliases: ["duplicate"]
