@@ -50,6 +50,11 @@
 - name: "3.priority: low"
   color: "#ffffff"
 
+- name: "4.status: stale"
+  color: "#ffffff"
+- name: "4.status: blocked"
+  color: "#ffffff"
+
 - name: "5.breaking"
   color: "#ffffff"
 - name: "5.deprecation"
