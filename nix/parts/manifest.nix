@@ -41,7 +41,8 @@ in
                 baseForUsersDir
                 ;
 
-              inherit moduleSystem;
+              # finix shares the activation behavior of NixOS so the activation tool can treat it as NixOS
+              moduleSystem = if moduleSystem == "finix" then "nixos" else moduleSystem;
 
               activationMethod = cfg.activate.method;
               usePlaceholders = cfg.ciMode.enableDangerously && cfg.ciMode.usePlaceholders;

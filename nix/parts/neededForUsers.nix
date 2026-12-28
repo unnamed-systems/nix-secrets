@@ -9,7 +9,7 @@ let
       `users.users.<name>.hashedPasswordFile`.
 
       \> [!NOTE]
-      \> Only has an effect in NixOS. Forced to `false` in other module systems.
+      \> Only has an effect in NixOS and finix. Forced to `false` in other module systems.
     '';
     templates = ''
       Whether the template must be available before users and groups are created.
@@ -17,7 +17,7 @@ let
       Enable this for templates referenced before or during user creation.
 
       \> [!NOTE]
-      \> Only has an effect in NixOS. Forced to `false` in other module systems.
+      \> Only has an effect in NixOS and finix. Forced to `false` in other module systems.
     '';
   };
 
@@ -33,7 +33,12 @@ let
               default = false;
               example = true;
             }
-            // lib.optionalAttrs (moduleSystem != "nixos") { apply = _: false; }
+            // lib.optionalAttrs (
+              !builtins.elem moduleSystem [
+                "finix"
+                "nixos"
+              ]
+            ) { apply = _: false; }
           );
         }
       );
