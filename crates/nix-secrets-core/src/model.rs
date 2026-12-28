@@ -65,13 +65,23 @@ impl Serialize for ManifestOptions {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleSystemFeatures {
+    pub name: String,
+    pub use_runtime_dir: bool,
+    pub use_ramfs: bool,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(rename_all = "kebab-case")]
 pub enum ModuleSystem {
     HomeManager,
     Nixos,
     NixDarwin,
     Hjem,
-    Unknown(String),
+    #[serde(untagged)]
+    Unknown(ModuleSystemFeatures),
 }
 
 impl FromStr for ModuleSystem {
@@ -83,18 +93,12 @@ impl FromStr for ModuleSystem {
             "nixos" => Self::Nixos,
             "nix-darwin" => Self::NixDarwin,
             "hjem" => Self::Hjem,
-            unknown => Self::Unknown(unknown.to_owned()),
+            unknown => Self::Unknown(ModuleSystemFeatures {
+                name: unknown.to_string(),
+                use_runtime_dir: false,
+                use_ramfs: false,
+            }),
         })
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for ModuleSystem {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = String::deserialize(deserializer)?;
-        s.parse().map_err(serde::de::Error::custom)
     }
 }
 
@@ -105,19 +109,10 @@ impl Display for ModuleSystem {
             Self::Nixos => "nixos".to_owned(),
             Self::NixDarwin => "nix-darwin".to_owned(),
             Self::Hjem => "hjem".to_owned(),
-            Self::Unknown(unknown) => unknown.to_owned(),
+            Self::Unknown(unknown) => unknown.name.clone(),
         };
 
         write!(f, "{s}")
-    }
-}
-
-impl serde::Serialize for ModuleSystem {
-    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.collect_str(self)
     }
 }
 
