@@ -72,6 +72,7 @@ pub enum ModuleSystem {
     Nixos,
     NixDarwin,
     Hjem,
+    Finix,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]

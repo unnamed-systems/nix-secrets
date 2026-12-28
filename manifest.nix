@@ -39,6 +39,7 @@ let
           "nixos"
           "home-manager"
           "nix-darwin"
+          "finix"
           # Hjem is not listed because standalone Hjem consumes its manifest file, whereas nix-secrets is a module.
         ]
       )
@@ -123,6 +124,7 @@ let
               nixos = "nixosConfigurations";
               home-manager = "homeConfigurations";
               nix-darwin = "darwinConfigurations";
+              finix = "finixConfigurations";
             }
             .${moduleSystem}
         }.${configurationName};
@@ -143,6 +145,8 @@ let
         else if moduleSystem == "nix-darwin" then
           # https://github.com/nix-darwin/nix-darwin/blob/663d8b962a11cda261b6e9f14e03911fac94baf0/pkgs/nix-tools/darwin-rebuild.sh#L195
           import <darwin> { inherit configuration; }
+        else if moduleSystem == "finix" then
+          throw "finix does not support `--file`, use `--flake` instead"
         else
           throw "unreachable";
 
