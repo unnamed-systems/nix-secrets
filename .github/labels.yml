@@ -1,46 +1,78 @@
 - name: "0.kind: bug"
+  color: "#ffffff"
   aliases: ["bug"]
 - name: "0.kind: enhancement"
+  color: "#ffffff"
   aliases: ["enhancement"]
 - name: "0.kind: security"
+  color: "#ffffff"
 - name: "0.kind: chore"
+  color: "#ffffff"
 - name: "0.kind: question"
+  color: "#ffffff"
   aliases: ["question"]
 
 - name: "1.area: cli"
+  color: "#ffffff"
 - name: "1.area: nix module"
+  color: "#ffffff"
 - name: "1.area: manifest builder"
+  color: "#ffffff"
 - name: "1.area: templates"
+  color: "#ffffff"
 - name: "1.area: packaging"
+  color: "#ffffff"
 - name: "1.area: infra"
+  color: "#ffffff"
 - name: "1.area: tests"
+  color: "#ffffff"
 - name: "1.area: documentation"
+  color: "#ffffff"
   aliases: ["documentation"]
 
 - name: "2.platform: nixos"
+  color: "#ffffff"
 - name: "2.platform: darwin"
+  color: "#ffffff"
 - name: "2.platform: home-manager"
+  color: "#ffffff"
 - name: "2.platform: hjem"
+  color: "#ffffff"
 - name: "2.platform: finix"
+  color: "#ffffff"
 - name: "2.platform: unknown"
+  color: "#ffffff"
 
 - name: "3.priority: critical"
+  color: "#ffffff"
 - name: "3.priority: high"
+  color: "#ffffff"
 - name: "3.priority: low"
+  color: "#ffffff"
 
 - name: "5.breaking"
+  color: "#ffffff"
 - name: "5.deprecation"
+  color: "#ffffff"
 
 - name: "7.needs: reproduction"
+  color: "#ffffff"
 - name: "7.needs: documentation"
+  color: "#ffffff"
 - name: "7.needs: tests"
+  color: "#ffffff"
 
 - name: "8.has: documentation"
+  color: "#ffffff"
 - name: "8.has: tests"
+  color: "#ffffff"
 
 - name: "9.invalid"
+  color: "#ffffff"
   aliases: ["invalid"]
 - name: "9.wontfix"
+  color: "#ffffff"
   aliases: ["wontfix"]
 - name: "9.duplicate"
+  color: "#ffffff"
   aliases: ["duplicate"]
