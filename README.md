@@ -11,7 +11,7 @@
 </p>
 
 `nix-secrets` is a lightweight and simple to use secret management solution for
-NixOS, Home Manager, nix-darwin, and Hjem. It provides a module that
+NixOS, finix, Home Manager, nix-darwin, and Hjem. It provides a module that
 automatically installs the `nix-secrets` CLI, allowing you to manage encrypted
 secrets directly through the Nix module system.
 
@@ -146,6 +146,7 @@ refer to the
 For a complete list of available options, see the following references:
 
 - [NixOS options](https://nix-secrets.unnamed.systems/nixos-configuration-options)
+- [finix options](https://nix-secrets.unnamed.systems/finix-configuration-options)
 - [Home Manager options](https://nix-secrets.unnamed.systems/home-manager-configuration-options)
 - [Hjem options](https://nix-secrets.unnamed.systems/hjem-configuration-options)
 - [nix-darwin options](https://nix-secrets.unnamed.systems/nix-darwin-configuration-options)
