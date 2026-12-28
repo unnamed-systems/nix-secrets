@@ -242,7 +242,7 @@ pkgs.testers.runNixOSTest {
 
           if "wireguard" in name:
             machine.succeed(
-              f"printf '%s' {shlex.quote(value)} | ${pkgs.wireguard-tools}/bin/wg pubkey"
+              f"printf '%s\\n' {shlex.quote(value.rstrip())} | ${pkgs.wireguard-tools}/bin/wg pubkey"
             )
 
 
@@ -333,7 +333,7 @@ pkgs.testers.runNixOSTest {
           )
 
         public = machine.succeed(
-          "printf '%s' " + shlex.quote(key) + " | "
+          f"printf '%s\\n' {shlex.quote(key.rstrip())} | "
           "${pkgs.openssh}/bin/ssh-keygen -y -f /dev/stdin"
         ).strip()
 
@@ -345,7 +345,7 @@ pkgs.testers.runNixOSTest {
 
         if expected_bits is not None:
           bits = int(machine.succeed(
-            "printf '%s' " + shlex.quote(public) + " | "
+            f"printf '%s\\n' {shlex.quote(public.rstrip())} | "
             "${pkgs.openssh}/bin/ssh-keygen -lf /dev/stdin"
           ).split()[0])
 
