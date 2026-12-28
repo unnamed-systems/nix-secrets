@@ -117,6 +117,11 @@ stdenv.mkDerivation {
       optionsDoc { modules = [ self.homeManagerModules.default ]; }
     } >> docs/src/home-manager-configuration-options.md
 
+    echo "# finix Configuration Options" > docs/src/finix-configuration-options.md
+    cat ${
+      optionsDoc { modules = [ self.finixModules.default ]; }
+    } >> docs/src/finix-configuration-options.md
+
     echo "# Hjem Configuration Options" > docs/src/hjem-configuration-options.md
     cat ${
       optionsDoc { modules = [ self.hjemModules.default ]; }
