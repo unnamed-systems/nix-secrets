@@ -1,4 +1,5 @@
 name: Sync Labels
+run-name: Sync Labels${{ inputs.dry-run && ' (dry)' || '' }}
 
 on:
   workflow_dispatch:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: read
@@ -32,6 +33,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: .github/labels.yml
+          sparse-checkout-cone-mode: false
 
       - name: Sync labels
         uses: EndBug/label-sync@52074158190acb45f3077f9099fea818aa43f97a  # v2.3.3
