@@ -225,8 +225,10 @@ in
     # example = TODO;
   };
 
-  config.assertions = lib.mapAttrsToList (_name: secret: {
-    assertion = cfg.storage != null || secret.storage != null;
-    message = "`security.nix-secrets.secrets.${lib.strings.escapeNixIdentifier secret.name}.storage` must be set when `security.nix-secrets.storage` is `null`";
-  }) cfg.secrets;
+  config.assertions = lib.optionals cfg.enable (
+    lib.mapAttrsToList (_name: secret: {
+      assertion = cfg.storage != null || secret.storage != null;
+      message = "`security.nix-secrets.secrets.${lib.strings.escapeNixIdentifier secret.name}.storage` must be set when `security.nix-secrets.storage` is `null`";
+    }) cfg.secrets
+  );
 }
