@@ -1,31 +1,41 @@
 { lib, ... }:
 let
   mkDescription =
-    attr: option:
+    attr: kind: verb:
     let
-      action = if option == "reloadUnits" then "reload" else "restart";
       subject = if attr == "secrets" then "secret" else "template";
       content = if attr == "secrets" then "decrypted content" else "rendered content";
+      target = if kind == "systemd" then "Systemd units" else "Finit services";
+      note =
+        if kind == "systemd" then
+          ''
+            \> On NixOS this triggers system units. On Home Manager and Hjem it triggers user units.
+            \> On finix and nix-darwin these options are ignored.
+          ''
+        else
+          ''
+            \> On finix, only running finit services are restarted/reloaded via `initctl`.
+            \> Ignored on all other systems.
+          '';
     in
     ''
-      Systemd units to ${action} when the deployed ${subject} changes.
+      ${target} to ${verb} when the deployed ${subject} changes.
 
-      The units are triggered when nix-secrets deploys the ${subject} to a path that
+      The ${lib.toLower target} are triggered when nix-secrets deploys the ${subject} to a path that
       either does not exist yet or whose existing file does not match its ${content},
       permissions, ownership, or `isSymlink`.
 
       \> [!NOTE]
-      \> On NixOS this triggers system units. On Home Manager and Hjem it triggers
-      \> user units. On nix-darwin these options are ignored.
+      ${note}
     '';
 
   mkTrigger =
-    attr: option:
+    attr: kind: verb:
     lib.mkOption {
-      description = mkDescription attr option;
+      description = mkDescription attr kind verb;
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "nginx.service" ];
+      example = if kind == "systemd" then [ "nginx.service" ] else [ "nginx" ];
     };
 
   mkTriggers =
@@ -34,8 +44,12 @@ let
       type = lib.types.attrsOf (
         lib.types.submodule {
           options = {
-            reloadUnits = mkTrigger attr "reloadUnits";
-            restartUnits = mkTrigger attr "restartUnits";
+            reloadUnits = mkTrigger attr "systemd" "reload";
+            restartUnits = mkTrigger attr "systemd" "restart";
+            finit = {
+              reload = mkTrigger attr "finit" "reload";
+              restart = mkTrigger attr "finit" "restart";
+            };
           };
         }
       );
