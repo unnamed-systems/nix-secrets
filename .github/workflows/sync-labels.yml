@@ -1,0 +1,41 @@
+name: Sync Labels
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Preview changes without modifying labels"
+        type: boolean
+        default: true
+      delete-other-labels:
+        description: "Delete unlisted labels after renaming aliases"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .github/labels.yml
+
+      - name: Sync labels
+        uses: EndBug/label-sync@52074158190acb45f3077f9099fea818aa43f97a  # v2.3.3
+        with:
+          config-file: .github/labels.yml
+          dry-run: ${{ inputs.dry-run }}
+          delete-other-labels: ${{ inputs.delete-other-labels }}
