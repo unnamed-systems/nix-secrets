@@ -52,7 +52,7 @@ opt-level     = "z"
 strip         = true
 lto           = true
 codegen-units = 1
-panic         = "abort"
+panic         = "unwind"
 
 [workspace.lints.clippy]
 nursery  = { level = "deny", priority = -1 }
