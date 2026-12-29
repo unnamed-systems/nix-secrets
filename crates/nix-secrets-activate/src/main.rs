@@ -41,7 +41,7 @@ use nix_secrets_core::{
 };
 
 use crate::{
-    units::{Verb, append_units, run_systemctl},
+    units::{Backend, Verb, append_units, run_units},
     utils::set_owner_and_group,
 };
 
@@ -321,8 +321,8 @@ fn main() -> Result<()> {
                     )
                     .unwrap_or(true)
                     {
-                        reload.extend(secret.reload_units.clone());
-                        restart.extend(secret.restart_units.clone());
+                        reload.extend(secret.triggers.reload.clone());
+                        restart.extend(secret.triggers.restart.clone());
                     }
 
                     if !secret.template_key.is_empty() {
@@ -401,8 +401,8 @@ fn main() -> Result<()> {
                     )
                     .unwrap_or(true)
                     {
-                        reload.extend(template.reload_units.clone());
-                        restart.extend(template.restart_units.clone());
+                        reload.extend(template.triggers.reload.clone());
+                        restart.extend(template.triggers.restart.clone());
                     }
 
                     let generation_dst_location = deploy_linkable_ramfs(
@@ -479,9 +479,20 @@ fn main() -> Result<()> {
                 stage = ActivationStage::Units;
             }
             ActivationStage::Units => {
-                if matches!(manifest.activation_method, ActivationMethod::Systemd) {
-                    run_systemctl(Verb::TryRestart, &restart)?;
-                    run_systemctl(Verb::TryReloadOrRestart, &reload)?;
+                let backend = match manifest.module_system {
+                    ModuleSystem::Finix => Some(Backend::Initctl),
+                    _ if matches!(manifest.activation_method, ActivationMethod::Systemd) => {
+                        Some(Backend::Systemctl)
+                    }
+                    _ => None,
+                };
+
+                if let Some(backend) = backend {
+                    run_units(backend, Verb::Restart, &restart)?;
+                    // Restart wins over reload.
+                    let reload_only: HashSet<String> =
+                        reload.difference(&restart).cloned().collect();
+                    run_units(backend, Verb::Reload, &reload_only)?;
                 } else {
                     let base_dir = Path::new("/run/nixos");
                     append_units(&restart, &base_dir.join("activation-restart-list"))?;
@@ -665,7 +676,9 @@ fn get_generation_directory(module_system: &ModuleSystem, base_dir: &str) -> Res
             let result = PathBuf::from(base_dir.replace("{{RUNTIME_DIR}}", &runtime_dir));
             Ok(result)
         }
-        ModuleSystem::Nixos | ModuleSystem::NixDarwin => Ok(PathBuf::from(base_dir)),
+        ModuleSystem::Nixos | ModuleSystem::NixDarwin | ModuleSystem::Finix => {
+            Ok(PathBuf::from(base_dir))
+        }
     }
 }
 

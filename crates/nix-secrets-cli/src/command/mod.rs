@@ -116,6 +116,7 @@ pub enum ModuleSystemArg {
     HomeManager,
     Nixos,
     NixDarwin,
+    Finix,
 }
 
 impl Display for ModuleSystemArg {
@@ -124,6 +125,7 @@ impl Display for ModuleSystemArg {
             Self::HomeManager => "home-manager".to_owned(),
             Self::Nixos => "nixos".to_owned(),
             Self::NixDarwin => "nix-darwin".to_owned(),
+            Self::Finix => "finix".to_owned(),
         };
 
         write!(f, "{s}")

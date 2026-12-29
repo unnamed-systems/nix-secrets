@@ -72,6 +72,7 @@ pub enum ModuleSystem {
     Nixos,
     NixDarwin,
     Hjem,
+    Finix,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
@@ -134,8 +135,8 @@ pub struct Secret {
     pub needed_for_users: bool,
     pub is_symlink: bool,
     pub is_identity: bool,
-    pub restart_units: Vec<String>,
-    pub reload_units: Vec<String>,
+    #[serde(default)]
+    pub triggers: Triggers,
     pub storage: Option<PathBuf>,
     pub storage_path: Option<PathBuf>,
 }
@@ -151,8 +152,17 @@ pub struct Template {
     pub needed_for_users: bool,
     pub content: PathBuf,
     pub is_symlink: bool,
-    pub restart_units: Vec<String>,
-    pub reload_units: Vec<String>,
+    #[serde(default)]
+    pub triggers: Triggers,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Hash, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Triggers {
+    #[serde(default)]
+    pub reload: Vec<String>,
+    #[serde(default)]
+    pub restart: Vec<String>,
 }
 
 pub fn parse_manifest(input: &str) -> eyre::Result<Manifest> {
