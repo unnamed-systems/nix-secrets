@@ -137,7 +137,7 @@ impl CommandTrait for EditCommand {
                 &mut *locked_file,
                 &mut *decrypted,
                 &identities,
-                secret.trim_trailing_newline,
+                secret.trim_trailing_newline.secret,
             )
             .wrap_err_with(|| format!("Failed to decrypt `{}`", resulting_path.display()))?;
         } else {

@@ -92,13 +92,18 @@ impl CommandTrait for DecryptCommand {
                 &resulting_path,
                 output,
                 &identities,
-                secret.trim_trailing_newline,
+                secret.trim_trailing_newline.secret,
             )?;
         } else {
             let stdout = io::stdout().lock();
             let input = InputReader::new(resulting_path.to_str().map(str::to_owned))?;
 
-            decrypt_stream(input, stdout, &identities, secret.trim_trailing_newline)?;
+            decrypt_stream(
+                input,
+                stdout,
+                &identities,
+                secret.trim_trailing_newline.secret,
+            )?;
         }
         trace!("Decrypted secret successfully");
 

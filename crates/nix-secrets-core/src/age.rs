@@ -18,6 +18,13 @@ use age::{
 };
 use eyre::{Context as _, bail, eyre};
 
+pub fn trim_newlines<T: AsRef<[u8]>>(buf: &T) -> &[u8] {
+    match buf.as_ref() {
+        [trimmed @ .., b'\r', b'\n'] | [trimmed @ .., b'\n'] => trimmed,
+        other => other,
+    }
+}
+
 fn zeroizing_copy<R: Read, W: Write>(reader: &mut R, writer: &mut W) -> io::Result<()> {
     let mut buf = Zeroizing::new([0u8; 8192]);
 
@@ -128,6 +135,7 @@ where
     let mut plaintext_reader = get_age_decryptor(input)?
         .decrypt(identities.iter().map(|i| i.as_ref() as &dyn age::Identity))
         .wrap_err("Failed to decrypt secret")?;
+    zeroizing_copy(&mut plaintext_reader, &mut output)?;
 
     if !trim {
         zeroizing_copy(&mut plaintext_reader, &mut output)?;
@@ -139,10 +147,7 @@ where
         .read_to_end(&mut buf)
         .wrap_err("Failed to read decrypted stream")?;
 
-    let result = match buf.as_slice() {
-        [trimmed @ .., b'\r', b'\n'] | [trimmed @ .., b'\n'] => trimmed,
-        other => other,
-    };
+    let result = trim_newlines(&buf);
 
     output
         .write_all(result)

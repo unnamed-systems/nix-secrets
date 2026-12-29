@@ -111,6 +111,12 @@ impl OwnerOrGroup {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Hash)]
+pub struct TrimTrailingNewline {
+    pub secret: bool,
+    pub template: bool,
+}
+
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Hash)]
 #[serde(rename_all = "camelCase")]
@@ -123,7 +129,7 @@ pub struct Secret {
     pub generator: Option<PathBuf>,
     pub path: PathBuf,
     pub recipients: Vec<String>,
-    pub trim_trailing_newline: bool,
+    pub trim_trailing_newline: TrimTrailingNewline,
     pub template_key: String,
     pub needed_for_users: bool,
     pub is_symlink: bool,

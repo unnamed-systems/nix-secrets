@@ -26,7 +26,7 @@ use eyre::{Context as _, ContextCompat as _, OptionExt as _, eyre};
 use nix::fcntl::AT_FDCWD;
 use nix_secrets_core::{
     SECRETS_EXTENSION,
-    age::get_identities_paths,
+    age::{get_identities_paths, trim_newlines},
     file::PathBufExt as _,
     log::init_logger,
     model::{ActivationMethod, Manifest},
@@ -304,7 +304,7 @@ fn main() -> Result<()> {
                 let mut hashes = HashMap::new();
 
                 for secret in std::mem::take(&mut manifest.secrets) {
-                    let decrypted = decrypt_secret(
+                    let mut decrypted = decrypt_secret(
                         &secret,
                         &manifest.storage,
                         &identities,
@@ -326,8 +326,18 @@ fn main() -> Result<()> {
                     }
 
                     if !secret.template_key.is_empty() {
-                        let as_string = Zeroizing::new(String::from_utf8(decrypted.to_vec())?);
+                        let template_bytes = if secret.trim_trailing_newline.template {
+                            trim_newlines(&decrypted)
+                        } else {
+                            decrypted.as_slice()
+                        };
+                        let as_string = Zeroizing::new(String::from_utf8(template_bytes.to_vec())?);
                         hashes.insert(secret.template_key, as_string);
+                    }
+
+                    if secret.trim_trailing_newline.secret {
+                        let trimmed_len = trim_newlines(&decrypted).len();
+                        decrypted.truncate(trimmed_len);
                     }
 
                     let generation_dst_location = deploy_linkable_ramfs(
@@ -612,13 +622,8 @@ fn decrypt_secret(
     let input_reader = InputReader::new(Some(path_str))
         .wrap_err_with(|| format!("Failed to open the identity secret `{}`", secret.name))?;
     let mut decrypted = Zeroizing::new(Vec::new());
-    decrypt_stream(
-        input_reader,
-        &mut *decrypted,
-        identities,
-        secret.trim_trailing_newline,
-    )
-    .wrap_err_with(|| format!("Failed to decrypt the identity secret `{}`", secret.name))?;
+    decrypt_stream(input_reader, &mut *decrypted, identities, false)
+        .wrap_err_with(|| format!("Failed to decrypt the identity secret `{}`", secret.name))?;
 
     Ok(decrypted)
 }
@@ -663,6 +668,7 @@ fn get_generation_directory(module_system: &ModuleSystem, base_dir: &str) -> Res
         ModuleSystem::Nixos | ModuleSystem::NixDarwin => Ok(PathBuf::from(base_dir)),
     }
 }
+
 fn replace_template_keys(
     hashes: &HashMap<String, Zeroizing<String>>,
     content: &str,
@@ -678,7 +684,7 @@ fn replace_template_keys(
         let pat = mat.pattern().as_usize();
         keys.get(pat)
             .and_then(|key| hashes.get(*key))
-            .map(|value| dst.extend_from_slice(value.trim_end_matches('\n').as_bytes()))
+            .map(|value| dst.extend_from_slice(value.as_bytes()))
             .is_some()
     });
 
