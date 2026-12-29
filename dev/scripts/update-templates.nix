@@ -147,19 +147,20 @@
     {
       apps.update-templates.program = pkgs.writeShellApplication {
         name = "update-templates";
-        runtimeInputs = [
-          pkgs.git
-          pkgs.minijinja
-          pkgs.nix
+        runtimeInputs = with pkgs; [
+          git
+          minijinja
+          nix
         ];
         text = ''
-          set -euo pipefail
           cd "$(git rev-parse --show-toplevel)"
 
           ${lib.concatMapStringsSep "\n" renderFile files}
 
-          for dir in templates/*/*; do
-            mkdir -p "$dir/secrets" && touch "$dir/secrets/.gitkeep"
+          for dir in templates/*/*/; do
+            [[ -d "$dir" ]] || continue
+            mkdir -p "$dir/secrets"
+            touch "$dir/secrets/.gitkeep"
           done
 
           nix fmt templates

@@ -1,10 +1,10 @@
 { inputs, ... }: {
-  perSystem = { pkgs, ... }: {
+  perSystem = { pkgs, system, ... }: {
     apps.serve-docs.program = pkgs.writeShellApplication {
       name = "serve-docs";
       runtimeInputs = [ pkgs.serve ];
       text = ''
-        exec serve --symlinks ${inputs.nix-secrets.packages.x86_64-linux.docs} "$@"
+        exec serve --symlinks ${inputs.nix-secrets.packages.${system}.docs} "$@"
       '';
     };
   };
