@@ -1,0 +1,37 @@
+# keep-sorted start case=no numeric=yes newline_separated=yes skip_lines=1
+
+"0.kind: bug":
+  - head-branch: ["^fix/", "^bugfix/", "^hotfix/", "^bug/"]
+
+"0.kind: chore":
+  - head-branch: ["^chore/", "^refactor/", "^ci/", "^deps/", "^lock/", "^bump/", "^fmt/", "^format/", "^nixfmt/"]
+
+"0.kind: enhancement":
+  - head-branch: ["^feat/", "^feature/", "^add/", "^enhancement/"]
+
+"2.platform: darwin":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "nix/nix-darwin/**"
+
+"2.platform: finix":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "nix/finix/**"
+
+"2.platform: hjem":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "nix/hjem/**"
+
+"2.platform: home-manager":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "nix/home-manager/**"
+
+"2.platform: nixos":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "nix/nixos/**"
+
+# keep-sorted end

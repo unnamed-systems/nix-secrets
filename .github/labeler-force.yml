@@ -1,0 +1,14 @@
+# keep-sorted start case=no numeric=yes newline_separated=yes skip_lines=1
+
+"8.has: documentation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "README.md"
+
+"8.has: tests":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "dev/tests/**"
+
+# keep-sorted end
