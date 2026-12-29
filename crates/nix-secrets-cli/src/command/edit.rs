@@ -9,6 +9,9 @@ use std::{
     process::Command,
 };
 
+#[cfg(target_os = "macos")]
+use std::os::fd::OwnedFd;
+
 use crate::{
     Result,
     command::{Args, CommandTrait},
@@ -17,11 +20,13 @@ use crate::{
 use age::secrecy::zeroize::Zeroizing;
 use clap::Parser;
 use clap_complete::ArgValueCompleter;
-use eyre::{Context as _, OptionExt as _, bail, ensure, eyre};
+use eyre::{Context as _, OptionExt as _, ensure, eyre};
 use nix::{
     errno::Errno,
     fcntl::{Flock, FlockArg},
     libc,
+    sys::stat::{Mode, fchmod},
+    unistd::{mkdtemp, unlink},
 };
 use nix_secrets_core::{
     SECRETS_EXTENSION,
@@ -29,7 +34,6 @@ use nix_secrets_core::{
     file::{PathBufExt as _, check_secret_name},
     model::ManifestOptions,
 };
-use tracing::{info, trace};
 
 enum SecretFile {
     Locked(Flock<File>),
@@ -90,19 +94,16 @@ impl CommandTrait for EditCommand {
             .or(manifest.storage_path.as_ref())
             .ok_or_eyre("No storage path provided")?;
 
-        if !storage_path.is_dir() {
-            bail!(
-                "Storage path `{}` is not a directory",
-                storage_path.display()
-            );
-        }
-
-        if !check_secret_name(&secret.name) {
-            bail!(
-                "Secret name `{}` contains illegal path components",
-                secret.name
-            );
-        }
+        ensure!(
+            storage_path.is_dir(),
+            "Storage path `{}` is not a directory",
+            storage_path.display()
+        );
+        ensure!(
+            check_secret_name(&secret.name),
+            "Secret name `{}` contains illegal path components",
+            secret.name
+        );
 
         let resulting_path = storage_path
             .join(&self.name)
@@ -205,19 +206,32 @@ fn open_secret_file(file: File, name: &str, force: bool) -> Result<SecretFile> {
         return Ok(SecretFile::Unlocked(file));
     }
 
-    let locked = Flock::lock(file, FlockArg::LockExclusiveNonblock).map_err(|(_, errno)| {
-        if errno == Errno::EWOULDBLOCK {
-            eyre!("The secret `{name}` is already being edited")
-        } else {
-            io::Error::from(errno).into()
-        }
-    })?;
-
-    Ok(SecretFile::Locked(locked))
+    Flock::lock(file, FlockArg::LockExclusiveNonblock)
+        .map(SecretFile::Locked)
+        .map_err(|(_, errno)| match errno {
+            Errno::EWOULDBLOCK => eyre!("The secret `{name}` is already being edited"),
+            _ => io::Error::from(errno).into(),
+        })
 }
 
-fn editor_hook(mut mem_file: &mut File, fd_path: &str, editor: &str) -> Result<Zeroizing<Vec<u8>>> {
-    let status = get_editor_cmd(fd_path, editor)?
+fn editor_bin_name(editor_bin: &str) -> &str {
+    Path::new(editor_bin)
+        .file_name()
+        .and_then(OsStr::to_str)
+        .unwrap_or(editor_bin)
+}
+
+fn supports_fd_editing(editor: &str) -> bool {
+    utils::split_editor(editor).is_ok_and(|(bin, _)| {
+        matches!(
+            editor_bin_name(&bin),
+            "vi" | "vim" | "nvim" | "nano" | "emacs" | "emacsclient" | "micro"
+        )
+    })
+}
+
+fn editor_hook(target: &str, editor: &str) -> Result<Zeroizing<Vec<u8>>> {
+    let status = get_editor_cmd(target, editor)?
         .status()
         .wrap_err_with(|| format!("Failed to spawn editor `{editor}`"))?;
 
@@ -226,9 +240,15 @@ fn editor_hook(mut mem_file: &mut File, fd_path: &str, editor: &str) -> Result<Z
         "Editor `{editor}` exited with a non-zero status code"
     );
 
+    let mut mem_file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(target)
+        .wrap_err_with(|| format!("Failed to reopen `{target}`"))?;
+
     let file_len = mem_file.metadata()?.len();
     let len = usize::try_from(file_len)?;
-    mem_file.seek(SeekFrom::Start(0))?;
+
     let mut updated_data = Zeroizing::new(Vec::with_capacity(len));
     mem_file.read_to_end(&mut updated_data)?;
 
@@ -240,18 +260,13 @@ fn editor_hook(mut mem_file: &mut File, fd_path: &str, editor: &str) -> Result<Z
     Ok(updated_data)
 }
 
-fn get_editor_cmd(fd_path: &str, editor: &str) -> Result<Command> {
+fn get_editor_cmd(target: &str, editor: &str) -> Result<Command> {
     let (editor_bin, args) = utils::split_editor(editor)?;
-
-    let bin_name = Path::new(&editor_bin)
-        .file_name()
-        .and_then(OsStr::to_str)
-        .unwrap_or(&editor_bin);
 
     let mut cmd = Command::new(&editor_bin);
     cmd.args(args.unwrap_or_default());
 
-    match bin_name {
+    match editor_bin_name(&editor_bin) {
         "vi" | "vim" | "nvim" => {
             cmd.args(["-n", "-i", "NONE", "+set nobackup nowritebackup noundofile"]);
         }
@@ -274,52 +289,188 @@ fn get_editor_cmd(fd_path: &str, editor: &str) -> Result<Command> {
     let args: Vec<_> = cmd.get_args().map(|arg| arg.to_string_lossy()).collect();
     info!("Using editor: `{} {}`", program, args.join(" "));
 
-    cmd.arg(fd_path);
+    cmd.arg(target);
     Ok(cmd)
 }
 
-fn edit_in_ram(initial_data: &[u8], editor: &str) -> Result<Zeroizing<Vec<u8>>> {
-    #[cfg(target_os = "linux")]
-    {
-        use nix::sys::memfd::{MFdFlags, memfd_create};
+#[cfg(target_os = "macos")]
+fn create_macos_shm(size: usize) -> Result<OwnedFd> {
+    use nix::fcntl::OFlag;
+    use nix::sys::mman::{shm_open, shm_unlink};
+    use nix::unistd::{ftruncate, mkstemp};
 
-        let owned_fd = memfd_create("nix-secrets-edit", MFdFlags::empty())
-            .wrap_err("Failed to create a file descriptor")?;
+    loop {
+        let (tmp_fd, temp_path) =
+            mkstemp("/tmp/nix-secrets-XXXXXX").wrap_err("Failed to generate shm name")?;
+        let _ = unlink(&temp_path);
+        drop(tmp_fd);
 
-        let raw_fd = owned_fd.as_raw_fd();
-        let mut mem_file = File::from(owned_fd);
+        let file_name = temp_path
+            .file_name()
+            .and_then(OsStr::to_str)
+            .ok_or_eyre("Invalid filename")?;
+        let shm_name = format!("/{file_name}");
 
-        mem_file.write_all(initial_data)?;
-        mem_file.flush()?;
-
-        let fd_path = format!("/proc/self/fd/{raw_fd}");
-        editor_hook(&mut mem_file, &fd_path, editor)
+        match shm_open(
+            shm_name.as_str(),
+            OFlag::O_RDWR | OFlag::O_CREAT | OFlag::O_EXCL,
+            Mode::S_IRUSR | Mode::S_IWUSR,
+        ) {
+            Ok(fd) => {
+                let _ = shm_unlink(shm_name.as_str());
+                if size > 0 {
+                    ftruncate(&fd, size.try_into()?).wrap_err("Failed to size shm")?;
+                }
+                return Ok(fd);
+            }
+            Err(Errno::EEXIST) => continue,
+            Err(err) => return Err(err).wrap_err("Failed to create shm"),
+        }
     }
-    #[cfg(target_os = "macos")]
-    {
-        use nix::{
-            fcntl::{FcntlArg, FdFlag, fcntl},
-            unistd::{mkstemp, unlink},
+}
+
+#[cfg(target_os = "macos")]
+fn setup_macos_ramdisk(min_bytes: usize) -> Result<(PathBuf, String)> {
+    let sectors = (min_bytes.saturating_mul(2).max(1024 * 1024)).div_ceil(512);
+
+    let attach_out = Command::new("hdiutil")
+        .args(["attach", "-nomount", &format!("ram://{sectors}")])
+        .output()
+        .wrap_err("Failed to attach ramdisk")?;
+    ensure!(
+        attach_out.status.success(),
+        "Failed to attach ramdisk: {}",
+        String::from_utf8_lossy(&attach_out.stderr).trim()
+    );
+
+    let dev = String::from_utf8(attach_out.stdout)
+        .wrap_err("Invalid device path")?
+        .trim()
+        .to_owned();
+
+    let res = (|| -> Result<PathBuf> {
+        let mount_dir =
+            mkdtemp("/tmp/nix-secrets-XXXXXX").wrap_err("Failed to create mountpoint")?;
+
+        let mount_res = (|| -> Result<()> {
+            let fmt_ok = Command::new("newfs_hfs")
+                .args(["-v", "nix-secrets", &dev])
+                .output()
+                .is_ok_and(|o| o.status.success());
+            ensure!(fmt_ok, "Failed to format ramdisk");
+
+            let mount_path = mount_dir
+                .to_str()
+                .ok_or_eyre("Failed to parse mount path")?;
+            let mount_ok = Command::new("mount")
+                .args([
+                    "-t",
+                    "hfs",
+                    "-o",
+                    "nobrowse,noatime,nosuid,nodev",
+                    &dev,
+                    mount_path,
+                ])
+                .output()
+                .is_ok_and(|o| o.status.success());
+            ensure!(mount_ok, "Failed to mount ramdisk");
+
+            if let Ok(dir_fd) = File::open(&mount_dir) {
+                let _ = fchmod(&dir_fd, Mode::S_IRWXU);
+            }
+            Ok(())
+        })();
+
+        if let Err(err) = mount_res {
+            let _ = fs::remove_dir_all(&mount_dir);
+            return Err(err);
+        }
+        Ok(mount_dir)
+    })();
+
+    match res {
+        Ok(dir) => Ok((dir, dev)),
+        Err(err) => {
+            let _ = Command::new("hdiutil")
+                .args(["detach", &dev, "-force"])
+                .output();
+            Err(err)
+        }
+    }
+}
+
+fn edit_in_ram(initial_data: &[u8], editor: &str) -> Result<Zeroizing<Vec<u8>>> {
+    if supports_fd_editing(editor) {
+        #[cfg(target_os = "linux")]
+        let fd = {
+            use nix::sys::memfd::{MFdFlags, memfd_create};
+
+            memfd_create("nix-secrets-edit", MFdFlags::empty())
+                .wrap_err("Failed to create a file descriptor")?
         };
 
-        let (owned_fd, temp_path) =
-            mkstemp("/tmp/nix-secrets-edit.XXXXXX").wrap_err("Failed to create temporary file")?;
+        #[cfg(target_os = "macos")]
+        let fd = {
+            use nix::fcntl::{FcntlArg, FdFlag, fcntl};
 
-        let _ = unlink(&temp_path);
+            let fd = create_macos_shm(initial_data.len())?;
+            let flags = fcntl(&fd, FcntlArg::F_GETFD)
+                .map(FdFlag::from_bits_retain)
+                .wrap_err("Failed to get FD flags")?;
+            fcntl(&fd, FcntlArg::F_SETFD(flags & !FdFlag::FD_CLOEXEC))
+                .wrap_err("Failed to clear FD_CLOEXEC")?;
 
-        let flags = fcntl(&owned_fd, FcntlArg::F_GETFD)
-            .map(FdFlag::from_bits_retain)
-            .wrap_err("Failed to get FD flags")?;
-        fcntl(&owned_fd, FcntlArg::F_SETFD(flags & !FdFlag::FD_CLOEXEC))
-            .wrap_err("Failed to clear FD_CLOEXEC")?;
+            fd
+        };
 
-        let raw_fd = owned_fd.as_raw_fd();
-        let mut mem_file = File::from(owned_fd);
-
-        mem_file.write_all(initial_data)?;
+        let raw_fd = fd.as_raw_fd();
+        let mut mem_file = File::from(fd);
+        mem_file
+            .write_all(initial_data)
+            .wrap_err("Failed to write secret")?;
         mem_file.flush()?;
 
-        let fd_path = format!("/dev/fd/{raw_fd}");
-        editor_hook(&mut mem_file, &fd_path, editor)
+        #[cfg(target_os = "linux")]
+        let target = format!("/proc/self/fd/{raw_fd}");
+        #[cfg(target_os = "macos")]
+        let target = format!("/dev/fd/{raw_fd}");
+
+        return editor_hook(&target, editor);
     }
+
+    #[cfg(target_os = "linux")]
+    let dir = mkdtemp("/dev/shm/nix-secrets-XXXXXX").wrap_err("Failed to create shm temp path")?;
+
+    #[cfg(target_os = "macos")]
+    let (dir, dev) = setup_macos_ramdisk(initial_data.len())?;
+
+    let secret_path = dir.join("secret");
+    let res = (|| -> Result<Zeroizing<Vec<u8>>> {
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&secret_path)
+            .wrap_err("Failed to create secret")?;
+
+        let _ = fchmod(&file, Mode::S_IRUSR | Mode::S_IWUSR);
+        file.write_all(initial_data)
+            .wrap_err("Failed to write secret")?;
+        drop(file);
+
+        let target = secret_path.to_str().ok_or_eyre("Failed to parse path")?;
+        editor_hook(target, editor)
+    })();
+
+    let _ = unlink(&secret_path);
+
+    #[cfg(target_os = "macos")]
+    let _ = Command::new("hdiutil")
+        .args(["detach", &dev, "-force"])
+        .output();
+
+    let _ = fs::remove_dir_all(&dir);
+    res
 }
