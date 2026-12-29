@@ -1,81 +1,147 @@
 # Kanagawa colorscheme
 
-# keep-sorted start
-
+# keep-sorted start newline_separated=true
 - name: "0.kind: bug"
   color: "#E82424"
+  description: "Something is broken or behaves unexpectedly"
   aliases: ["bug"]
+
 - name: "0.kind: chore"
   color: "#727169"
+  description: "Dependencies, refactoring, formatting, or code style"
+
 - name: "0.kind: enhancement"
   color: "#98BB6C"
+  description: "New feature or improvement to existing functionality"
   aliases: ["enhancement"]
+
 - name: "0.kind: question"
   color: "#957FB8"
+  description: "Any question about the project"
   aliases: ["question"]
+
 - name: "0.kind: security"
   color: "#D27E99"
+  description: "Security vulnerability, unsafe behavior, or security hardening"
+
 - name: "1.area: cli"
   color: "#7FB4CA"
+  description: "CLI logic, flags, or output (only for direct issues or meaningful changes)"
+
 - name: "1.area: documentation"
   color: "#7FB4CA"
+  description: "Book, README, or comments (only for direct issues)"
   aliases: ["documentation"]
+
 - name: "1.area: infra"
   color: "#7FB4CA"
+  description: "CI, workflows, or dev environment (only for direct issues or meaningful changes)"
+
 - name: "1.area: manifest builder"
   color: "#7FB4CA"
+  description: "Root `manifest.nix` or `nixBuildCommand` (only for direct issues or meaningful changes)"
+
 - name: "1.area: nix module"
   color: "#7FB4CA"
+  description: "Nix modules or flake outputs for them (only for direct issues or meaningful changes)"
+
 - name: "1.area: packaging"
   color: "#7FB4CA"
+  description: "Project package here or in Nixpkgs (only for direct issues or meaningful changes)"
+
 - name: "1.area: templates"
   color: "#7FB4CA"
+  description: "Jinja2 flake templates in `templates/` (only for direct issues or meaningful changes)"
+
 - name: "1.area: tests"
   color: "#7FB4CA"
+  description: "NixOS VM or Rust tests (only for direct issues)"
+
 - name: "2.platform: darwin"
   color: "#98BB6C"
+  description: "Specific to macOS / nix-darwin"
+
 - name: "2.platform: finix"
   color: "#98BB6C"
+  description: "Specific to finix / finit"
+
 - name: "2.platform: hjem"
   color: "#98BB6C"
+  description: "Specific to Hjem"
+
 - name: "2.platform: home-manager"
   color: "#98BB6C"
+  description: "Specific to Home Manager"
+
 - name: "2.platform: nixos"
   color: "#98BB6C"
+  description: "Specific to NixOS"
+
 - name: "2.platform: unknown"
   color: "#98BB6C"
+  description: "Specific to unknown module systems"
+
 - name: "3.priority: critical"
   color: "#E46876"
+  description: "Breaks core functionality or security"
+
 - name: "3.priority: high"
   color: "#FFA066"
+  description: "Significant edge-case bug, or a broken optional feature for everyone"
+
 - name: "3.priority: low"
   color: "#F2C088"
+  description: "Rare minor bug or nice-to-have improvement"
+
 - name: "4.status: blocked"
   color: "#9CABCA"
+  description: "Blocked by an external dependency, upstream bug, or unresolved decision"
+
 - name: "4.status: stale"
   color: "#9CABCA"
+  description: "No recent activity"
+
 - name: "5.breaking"
   color: "#C4746E"
+  description: "Breaking change requiring the user to migrate to fix incompatibility"
+
 - name: "5.deprecation"
   color: "#C4746E"
+  description: "Still compatible with previous usage, but warns about deprecation"
+
 - name: "7.needs: documentation"
   color: "#E6C384"
+  description: "Needs book, README, or comment updates"
+
 - name: "7.needs: reproduction"
   color: "#E6C384"
+  description: "Needs more information about minimal steps, config, or logs to reproduce"
+
 - name: "7.needs: tests"
   color: "#E6C384"
+  description: "Needs NixOS VM or Rust tests"
+
 - name: "8.has: documentation"
   color: "#7AA89F"
+  description: "Includes book, CONTRIBUTING, or README updates"
+
 - name: "8.has: tests"
   color: "#7AA89F"
+  description: "Includes NixOS VM or Rust tests"
+
 - name: "9.duplicate"
   color: "#717C7C"
+  description: "Duplicate of an existing issue or PR"
   aliases: ["duplicate"]
+
 - name: "9.invalid"
   color: "#717C7C"
+  description: "Out of scope, malformed, or invalid report"
   aliases: ["invalid"]
+
 - name: "9.wontfix"
   color: "#717C7C"
+  description: "Working as intended or will not be implemented for different reasons"
   aliases: ["wontfix"]
 
 # keep-sorted end
