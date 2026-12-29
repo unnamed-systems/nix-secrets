@@ -135,7 +135,6 @@ where
     let mut plaintext_reader = get_age_decryptor(input)?
         .decrypt(identities.iter().map(|i| i.as_ref() as &dyn age::Identity))
         .wrap_err("Failed to decrypt secret")?;
-    zeroizing_copy(&mut plaintext_reader, &mut output)?;
 
     if !trim {
         zeroizing_copy(&mut plaintext_reader, &mut output)?;
