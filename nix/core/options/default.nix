@@ -109,7 +109,7 @@ in
       '';
       type =
         let
-          inputType = lib.types.either lib.types.str (lib.types.listOf lib.types.str);
+          inputType = lib.types.str;
           outputType = lib.types.listOf lib.types.str;
 
           transformFunction = lib.toList;

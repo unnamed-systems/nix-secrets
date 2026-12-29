@@ -28,7 +28,7 @@ in
     '';
     type =
       let
-        inputType = lib.types.either lib.types.str outputType;
+        inputType = lib.types.str;
         outputType = lib.types.functionTo (
           lib.types.oneOf [
             lib.types.str

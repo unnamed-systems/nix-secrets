@@ -178,33 +178,35 @@ let
             and template rendering.
           '';
           type =
-            lib.types.coercedTo lib.types.bool
-              (v: {
-                secret = v;
-                template = v;
-              })
-              (
-                lib.types.submodule {
-                  options = {
-                    secret = lib.mkOption {
-                      description = ''
-                        Whether to strip a single trailing newline when mounting the decrypted secret.
-                      '';
-                      type = lib.types.bool;
-                      default = false;
-                      example = true;
-                    };
-                    template = lib.mkOption {
-                      description = ''
-                        Whether to strip a single trailing newline when rendering this secret in templates.
-                      '';
-                      type = lib.types.bool;
-                      default = true;
-                      example = false;
-                    };
+            let
+              inputType = lib.types.bool;
+              outputType = lib.types.submodule {
+                options = {
+                  secret = lib.mkOption {
+                    description = ''
+                      Whether to strip a single trailing newline when mounting the decrypted secret.
+                    '';
+                    type = lib.types.bool;
+                    default = false;
+                    example = true;
                   };
-                }
-              );
+                  template = lib.mkOption {
+                    description = ''
+                      Whether to strip a single trailing newline when rendering this secret in templates.
+                    '';
+                    type = lib.types.bool;
+                    default = true;
+                    example = false;
+                  };
+                };
+              };
+
+              transformFunction = value: {
+                secret = value;
+                template = value;
+              };
+            in
+            lib.types.coercedTo inputType transformFunction outputType;
           default = { };
           example = false;
         };

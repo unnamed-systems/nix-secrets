@@ -40,7 +40,7 @@ let
           '';
           type =
             let
-              inputType = lib.types.either lib.types.str outputType; # TODO: inputType = lib.types.str;
+              inputType = lib.types.str;
               outputType = lib.types.pathWith {
                 absolute = true;
                 inStore = true;
