@@ -173,10 +173,39 @@ let
 
         trimTrailingNewline = lib.mkOption {
           description = ''
-            Whether to strip a single trailing newline (`\n` or `\r\n`) from the decrypted secret.
+            Whether to strip a single trailing newline (`\n` or `\r\n`) from this secret.
+            Setting this to a boolean applies the value to both the mounted secret file
+            and template rendering.
           '';
-          type = lib.types.bool;
-          default = true;
+          type =
+            lib.types.coercedTo lib.types.bool
+              (v: {
+                secret = v;
+                template = v;
+              })
+              (
+                lib.types.submodule {
+                  options = {
+                    secret = lib.mkOption {
+                      description = ''
+                        Whether to strip a single trailing newline when mounting the decrypted secret.
+                      '';
+                      type = lib.types.bool;
+                      default = false;
+                      example = true;
+                    };
+                    template = lib.mkOption {
+                      description = ''
+                        Whether to strip a single trailing newline when rendering this secret in templates.
+                      '';
+                      type = lib.types.bool;
+                      default = true;
+                      example = false;
+                    };
+                  };
+                }
+              );
+          default = { };
           example = false;
         };
 
