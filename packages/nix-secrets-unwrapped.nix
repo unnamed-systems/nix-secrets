@@ -1,11 +1,13 @@
 {
   lib,
+  stdenv,
   rustPlatform,
   installShellFiles,
   debugBuild ? false,
+  installShellCompletions ? stdenv.buildPlatform.canExecute stdenv.hostPlatform,
 }:
 let
-  cargoFileWorkspace = builtins.fromTOML (builtins.readFile ../Cargo.toml);
+  cargoFileWorkspace = fromTOML (builtins.readFile ../Cargo.toml);
   cargoFile = fromTOML (builtins.readFile ../crates/nix-secrets-cli/Cargo.toml);
 in
 rustPlatform.buildRustPackage (self: {
@@ -23,11 +25,11 @@ rustPlatform.buildRustPackage (self: {
     ];
   };
   cargoBuildFlags = [
-    "-p"
+    "--package"
     cargoFile.package.name
   ];
   cargoTestFlags = [
-    "-p"
+    "--package"
     cargoFile.package.name
   ];
 
@@ -37,7 +39,7 @@ rustPlatform.buildRustPackage (self: {
 
   nativeBuildInputs = [ installShellFiles ];
 
-  postInstall = ''
+  postInstall = lib.optionalString installShellCompletions ''
     exe="$out/bin/${self.meta.mainProgram}"
 
     installShellCompletion --cmd ${self.meta.mainProgram} \

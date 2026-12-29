@@ -4,7 +4,7 @@
   debugBuild ? false,
 }:
 let
-  cargoFileWorkspace = builtins.fromTOML (builtins.readFile ../Cargo.toml);
+  cargoFileWorkspace = fromTOML (builtins.readFile ../Cargo.toml);
   cargoFile = fromTOML (builtins.readFile ../crates/nix-secrets-activate/Cargo.toml);
 in
 rustPlatform.buildRustPackage {
@@ -21,11 +21,11 @@ rustPlatform.buildRustPackage {
     ];
   };
   cargoBuildFlags = [
-    "-p"
+    "--package"
     cargoFile.package.name
   ];
   cargoTestFlags = [
-    "-p"
+    "--package"
     cargoFile.package.name
   ];
 
