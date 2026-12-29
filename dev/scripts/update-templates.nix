@@ -145,28 +145,25 @@
         '';
     in
     {
-      apps.update-templates = {
-        type = "app";
-        program = pkgs.writeShellApplication {
-          name = "update-templates";
-          runtimeInputs = [
-            pkgs.git
-            pkgs.minijinja
-            pkgs.nix
-          ];
-          text = ''
-            set -euo pipefail
-            cd "$(git rev-parse --show-toplevel)"
+      apps.update-templates.program = pkgs.writeShellApplication {
+        name = "update-templates";
+        runtimeInputs = [
+          pkgs.git
+          pkgs.minijinja
+          pkgs.nix
+        ];
+        text = ''
+          set -euo pipefail
+          cd "$(git rev-parse --show-toplevel)"
 
-            ${lib.concatMapStringsSep "\n" renderFile files}
+          ${lib.concatMapStringsSep "\n" renderFile files}
 
-            for dir in templates/*/*; do
-              mkdir -p "$dir/secrets" && touch "$dir/secrets/.gitkeep"
-            done
+          for dir in templates/*/*; do
+            mkdir -p "$dir/secrets" && touch "$dir/secrets/.gitkeep"
+          done
 
-            nix fmt templates
-          '';
-        };
+          nix fmt templates
+        '';
       };
     };
 }
