@@ -3,6 +3,7 @@
   lib,
   config,
   pkgs,
+  osClass,
   ...
 }:
 let
@@ -54,7 +55,31 @@ in
                 baseForUsersDir
                 ;
 
+              # TODO: options
               inherit moduleSystem;
+              initSystem =
+                {
+                  nixos = "systemd";
+                  nix-darwin = "launchd";
+                  finix = "finit";
+                  home-manager =
+                    if config.systemd.user.enable or false then
+                      "systemd"
+                    else if config.launchd.enable or false then
+                      "launchd"
+                    else
+                      null;
+                  hjem =
+                    if (osClass || null) == "finix" then
+                      "finit"
+                    else if pkgs.stdenv.hostPlatform.isLinux then
+                      "systemd"
+                    else if pkgs.stdenv.hostPlatform.isDarwin then
+                      "launchd"
+                    else
+                      null;
+                }
+                .${moduleSystem} or null;
 
               activationMethod = cfg.activate.method;
               usePlaceholders = cfg.ciMode.enableDangerously && cfg.ciMode.usePlaceholders;

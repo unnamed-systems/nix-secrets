@@ -1,5 +1,4 @@
-{ lib, config, ... }:
-{
+{ lib, ... }: {
   options.security.nix-secrets = {
     storagePath = lib.mkOption {
       description = ''
