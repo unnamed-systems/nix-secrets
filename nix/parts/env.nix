@@ -33,18 +33,17 @@ in
               config.nix.package or null
           ) != null
         )
-        "${
-          if moduleSystem == "finix" then
-            config.services.nix-daemon.package or null
-          else
-            config.nix.package or null
-        }/bin/"
+        "${if moduleSystem == "finix" then config.services.nix-daemon.package else config.nix.package}/bin/"
     }nix-build ${../../manifest.nix} --extra-experimental-features flakes --no-out-link --show-trace ${
       lib.optionalString (
         cfg.version != null
       ) "--argstr versionNixBuildCommand ${lib.escapeShellArg cfg.version}"
     } --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr configPrefix {{configPrefix}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}";
-    defaultText = lib.literalExpression ''"''${lib.optionalString ((config.nix.package or config.services.nix-daemon.package or null) != null) "''${config.nix.package or config.services.nix-daemon.package or null}/bin/"}nix-build ''${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNixBuildCommand ''${lib.optionalString (cfg.version != null) "''${lib.escapeShellArg config.security.nix-secrets.version}"} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr configPrefix {{configPrefix}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}"'';
+    defaultText = lib.literalExpression ''"''${lib.optionalString (${
+      if moduleSystem == "finix" then "config.services.nix-daemon.package" else "config.nix.package"
+    } or null != null) "''${${
+      if moduleSystem == "finix" then "config.services.nix-daemon.package" else "config.nix.package"
+    }}/bin/"}nix-build ''${../../manifest.nix} --extra-experimental-features flakes --no-out-link --argstr versionNixBuildCommand ''${lib.optionalString (cfg.version != null) "''${lib.escapeShellArg config.security.nix-secrets.version}"} --argstr versionCli {{versionCli}} --arg isFlake {{isFlake}} --argstr path {{path}} --argstr moduleSystem {{moduleSystem}} --argstr configPrefix {{configPrefix}} --argstr manifestArgs {{manifestArgs}} --argstr attr {{attr}} --argstr outputName {{outputName}} --argstr configurationName {{configurationName}}"'';
     # example = TODO;
   };
 
