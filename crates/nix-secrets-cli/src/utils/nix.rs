@@ -128,60 +128,80 @@ pub fn eval_build_command(
 
 pub fn eval_manifest(args: &Args, options: &ManifestOptions) -> Result<Manifest> {
     let source = args.source();
-    let is_flake = matches!(source, Source::Flake(_));
 
-    let (path, hostname) = match source {
-        Source::Flake(flake) => utils::parse_flake(flake, true)
-            .ok_or_else(|| eyre!("Failed to parse the flake `{}`", flake))?,
-        Source::File(path) => (path.to_string(), String::new()),
+    let mut manifest = match source {
+        Source::Manifest(source) => {
+            trace!("Evaluating manifest from: {}", source.trim());
+            let contents =
+                fs::read_to_string(source.trim()).wrap_err("Failed to read manifest contents")?;
+
+            trace!("Got contents: {}", contents);
+
+            let manifest = parse_manifest(&contents)?;
+            trace!("Retrieved manifest");
+
+            manifest
+        }
+        s => {
+            let is_flake = matches!(s, Source::Flake(_));
+
+            let (path, hostname) = match s {
+                Source::Flake(flake) => utils::parse_flake(flake, true)
+                    .ok_or_else(|| eyre!("Failed to parse the flake `{}`", flake))?,
+                Source::File(path) => (path.to_string(), String::new()),
+                Source::Manifest(_) => unreachable!(),
+            };
+            let options_json =
+                serde_json::to_string(&options).wrap_err("Failed to serialize manifest options")?;
+
+            let config_prefix_json = serde_json::to_string(
+                &args
+                    .home_manager
+                    .as_deref()
+                    .map(|user| vec!["home-manager", "users", user])
+                    .or_else(|| args.hjem.as_deref().map(|user| vec!["hjem", "users", user]))
+                    .unwrap_or_default(),
+            )
+            .wrap_err("Failed to serialize config prefix")?;
+
+            let quoted_manifest = shlex::try_quote(MANIFEST_NIX)?;
+
+            let manifest_path = eval_build_command(
+                "NIX_SECRETS_NIX_BUILD_COMMAND",
+                &format!(
+                    r"nix-build --expr {} {} --no-out-link --show-trace --argstr versionCli {{{{versionCli}}}} --arg isFlake {{{{isFlake}}}} --argstr path {{{{path}}}} --argstr moduleSystem {{{{moduleSystem}}}} --argstr configPrefix {{{{configPrefix}}}} --argstr manifestArgs {{{{manifestArgs}}}} --argstr attr {{{{attr}}}} --argstr outputName {{{{outputName}}}} --argstr configurationName {{{{configurationName}}}}",
+                    quoted_manifest,
+                    if is_flake {
+                        "--extra-experimental-features flakes"
+                    } else {
+                        ""
+                    }
+                ),
+                is_flake,
+                &path,
+                args.module_system.as_ref(),
+                &config_prefix_json,
+                &options_json,
+                args.attr.as_deref(),
+                args.output_name.as_deref(),
+                &hostname,
+            )?;
+
+            trace!("Evaluating manifest from: {}", manifest_path.trim());
+            let contents = fs::read_to_string(manifest_path.trim())
+                .wrap_err("Failed to read manifest contents")?;
+
+            trace!("Got contents: {}", contents);
+
+            let manifest = parse_manifest(&contents)?;
+            trace!("Retrieved manifest");
+
+            utils::save_manifest(&format!("{path}#{hostname}"), &manifest)?;
+            trace!("Saved manifest");
+
+            manifest
+        }
     };
-    let options_json =
-        serde_json::to_string(&options).wrap_err("Failed to serialize manifest options")?;
-
-    let config_prefix_json = serde_json::to_string(
-        &args
-            .home_manager
-            .as_deref()
-            .map(|user| vec!["home-manager", "users", user])
-            .or_else(|| args.hjem.as_deref().map(|user| vec!["hjem", "users", user]))
-            .unwrap_or_default(),
-    )
-    .wrap_err("Failed to serialize config prefix")?;
-
-    let quoted_manifest = shlex::try_quote(MANIFEST_NIX)?;
-
-    let build_output = eval_build_command(
-        "NIX_SECRETS_NIX_BUILD_COMMAND",
-        &format!(
-            r"nix-build --expr {} {} --no-out-link --show-trace --argstr versionCli {{{{versionCli}}}} --arg isFlake {{{{isFlake}}}} --argstr path {{{{path}}}} --argstr moduleSystem {{{{moduleSystem}}}} --argstr configPrefix {{{{configPrefix}}}} --argstr manifestArgs {{{{manifestArgs}}}} --argstr attr {{{{attr}}}} --argstr outputName {{{{outputName}}}} --argstr configurationName {{{{configurationName}}}}",
-            quoted_manifest,
-            if is_flake {
-                "--extra-experimental-features flakes"
-            } else {
-                ""
-            }
-        ),
-        is_flake,
-        &path,
-        args.module_system.as_ref(),
-        &config_prefix_json,
-        &options_json,
-        args.attr.as_deref(),
-        args.output_name.as_deref(),
-        &hostname,
-    )?;
-
-    trace!("Evaluating manifest from: {}", build_output.trim());
-    let contents =
-        fs::read_to_string(build_output.trim()).wrap_err("Failed to read manifest contents")?;
-
-    trace!("Got contents: {}", contents);
-
-    let mut manifest = parse_manifest(&contents)?;
-    trace!("Retrieved manifest for {path}#{hostname}");
-
-    utils::save_manifest(&format!("{path}#{hostname}"), &manifest)?;
-    trace!("Cached manifest");
 
     manifest.identity_paths.extend(args.identity.clone());
     trace!(

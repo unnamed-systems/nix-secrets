@@ -92,6 +92,10 @@ pub struct Args {
     #[arg(long, global = true, value_name = "USER", visible_alias = "hj")]
     pub(crate) hjem: Option<String>,
 
+    /// Path to an already built manifest to use
+    #[arg(short = 'M', long, global = true, value_name = "PATH", value_hint = clap::ValueHint::FilePath, conflicts_with_all = ["flake", "file", "attr", "module_system", "output_name", "home_manager", "hjem"], env = "NIX_SECRETS_MANIFEST")]
+    pub(crate) manifest: Option<String>,
+
     /// Extra paths to identity files used to decrypt secrets
     #[arg(short = 'i', long, global = true, value_name = "PATH", value_hint = clap::ValueHint::FilePath)]
     pub(crate) identity: Vec<String>,
@@ -103,9 +107,10 @@ pub struct Args {
 
 impl Args {
     pub(crate) fn source(&self) -> Source<'_> {
-        match (&self.flake, &self.file) {
-            (Some(flake), None) => Source::Flake(flake),
-            (None, Some(file)) => Source::File(file),
+        match (&self.flake, &self.file, &self.manifest) {
+            (None, None, Some(manifest)) => Source::Manifest(manifest),
+            (Some(flake), None, None) => Source::Flake(flake),
+            (None, Some(file), None) => Source::File(file),
             _ => unreachable!("Enforced by clap"),
         }
     }
@@ -131,6 +136,7 @@ impl Display for ModuleSystemArg {
 }
 
 pub enum Source<'a> {
+    Manifest(&'a str),
     Flake(&'a str),
     File(&'a str),
 }
@@ -189,11 +195,11 @@ impl Args {
                 .exit();
         }
 
-        if args.flake.is_none() && args.file.is_none() {
+        if args.flake.is_none() && args.file.is_none() && args.manifest.is_none() {
             Self::command()
                 .error(
                     ErrorKind::ArgumentConflict,
-                    "the arguments '--flake <FLAKE>' or '--file <FILE>' or are required",
+                    "the arguments '--flake <FLAKE>', '--file <FILE>' or '--manifest <PATH>' are required",
                 )
                 .exit();
         }
