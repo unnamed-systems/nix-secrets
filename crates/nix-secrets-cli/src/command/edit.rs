@@ -4,13 +4,10 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, IsTerminal as _, Read as _, Seek as _, SeekFrom, Write as _},
     ops::{Deref, DerefMut},
-    os::{fd::AsRawFd as _, unix::fs::OpenOptionsExt as _},
+    os::unix::fs::OpenOptionsExt as _,
     path::{Path, PathBuf},
     process::Command,
 };
-
-#[cfg(target_os = "macos")]
-use std::os::fd::OwnedFd;
 
 use crate::{
     Result,
@@ -221,6 +218,7 @@ fn editor_bin_name(editor_bin: &str) -> &str {
         .unwrap_or(editor_bin)
 }
 
+#[cfg(target_os = "linux")]
 fn supports_fd_editing(editor: &str) -> bool {
     utils::split_editor(editor).is_ok_and(|(bin, _)| {
         matches!(
@@ -294,44 +292,8 @@ fn get_editor_cmd(target: &str, editor: &str) -> Result<Command> {
 }
 
 #[cfg(target_os = "macos")]
-fn create_macos_shm(size: usize) -> Result<OwnedFd> {
-    use nix::fcntl::OFlag;
-    use nix::sys::mman::{shm_open, shm_unlink};
-    use nix::unistd::{ftruncate, mkstemp};
-
-    loop {
-        let (tmp_fd, temp_path) =
-            mkstemp("/tmp/nix-secrets-XXXXXX").wrap_err("Failed to generate shm name")?;
-        let _ = unlink(&temp_path);
-        drop(tmp_fd);
-
-        let file_name = temp_path
-            .file_name()
-            .and_then(OsStr::to_str)
-            .ok_or_eyre("Invalid filename")?;
-        let shm_name = format!("/{file_name}");
-
-        match shm_open(
-            shm_name.as_str(),
-            OFlag::O_RDWR | OFlag::O_CREAT | OFlag::O_EXCL,
-            Mode::S_IRUSR | Mode::S_IWUSR,
-        ) {
-            Ok(fd) => {
-                let _ = shm_unlink(shm_name.as_str());
-                if size > 0 {
-                    ftruncate(&fd, size.try_into()?).wrap_err("Failed to size shm")?;
-                }
-                return Ok(fd);
-            }
-            Err(Errno::EEXIST) => continue,
-            Err(err) => return Err(err).wrap_err("Failed to create shm"),
-        }
-    }
-}
-
-#[cfg(target_os = "macos")]
 fn setup_macos_ramdisk(min_bytes: usize) -> Result<(PathBuf, String)> {
-    let sectors = (min_bytes.saturating_mul(2).max(1024 * 1024)).div_ceil(512);
+    let sectors = (min_bytes.saturating_mul(2).max(4 * 1024 * 1024)).div_ceil(512);
 
     let attach_out = Command::new("hdiutil")
         .args(["attach", "-nomount", &format!("ram://{sectors}")])
@@ -351,39 +313,32 @@ fn setup_macos_ramdisk(min_bytes: usize) -> Result<(PathBuf, String)> {
     let res = (|| -> Result<PathBuf> {
         let mount_dir =
             mkdtemp("/tmp/nix-secrets-XXXXXX").wrap_err("Failed to create mountpoint")?;
+        let mount_path = mount_dir
+            .to_str()
+            .ok_or_eyre("Failed to parse mount path")?;
 
-        let mount_res = (|| -> Result<()> {
-            let fmt_ok = Command::new("newfs_hfs")
-                .args(["-v", "nix-secrets", &dev])
-                .output()
-                .is_ok_and(|o| o.status.success());
-            ensure!(fmt_ok, "Failed to format ramdisk");
+        let erase = Command::new("diskutil")
+            .args([
+                "eraseVolume",
+                "HFS+",
+                "nix-secrets",
+                "-mountPoint",
+                mount_path,
+                &dev,
+            ])
+            .output()
+            .wrap_err("Failed to run diskutil")?;
 
-            let mount_path = mount_dir
-                .to_str()
-                .ok_or_eyre("Failed to parse mount path")?;
-            let mount_ok = Command::new("mount")
-                .args([
-                    "-t",
-                    "hfs",
-                    "-o",
-                    "nobrowse,noatime,nosuid,nodev",
-                    &dev,
-                    mount_path,
-                ])
-                .output()
-                .is_ok_and(|o| o.status.success());
-            ensure!(mount_ok, "Failed to mount ramdisk");
-
-            if let Ok(dir_fd) = File::open(&mount_dir) {
-                let _ = fchmod(&dir_fd, Mode::S_IRWXU);
-            }
-            Ok(())
-        })();
-
-        if let Err(err) = mount_res {
+        if !erase.status.success() {
             let _ = fs::remove_dir_all(&mount_dir);
-            return Err(err);
+            return Err(eyre!(
+                "Failed to erase ramdisk: {}",
+                String::from_utf8_lossy(&erase.stderr).trim()
+            ));
+        }
+
+        if let Ok(dir_fd) = File::open(&mount_dir) {
+            let _ = fchmod(&dir_fd, Mode::S_IRWXU);
         }
         Ok(mount_dir)
     })();
@@ -400,28 +355,13 @@ fn setup_macos_ramdisk(min_bytes: usize) -> Result<(PathBuf, String)> {
 }
 
 fn edit_in_ram(initial_data: &[u8], editor: &str) -> Result<Zeroizing<Vec<u8>>> {
+    #[cfg(target_os = "linux")]
     if supports_fd_editing(editor) {
-        #[cfg(target_os = "linux")]
-        let fd = {
-            use nix::sys::memfd::{MFdFlags, memfd_create};
+        use nix::sys::memfd::{MFdFlags, memfd_create};
+        use std::os::fd::AsRawFd as _;
 
-            memfd_create("nix-secrets-edit", MFdFlags::empty())
-                .wrap_err("Failed to create a file descriptor")?
-        };
-
-        #[cfg(target_os = "macos")]
-        let fd = {
-            use nix::fcntl::{FcntlArg, FdFlag, fcntl};
-
-            let fd = create_macos_shm(initial_data.len())?;
-            let flags = fcntl(&fd, FcntlArg::F_GETFD)
-                .map(FdFlag::from_bits_retain)
-                .wrap_err("Failed to get FD flags")?;
-            fcntl(&fd, FcntlArg::F_SETFD(flags & !FdFlag::FD_CLOEXEC))
-                .wrap_err("Failed to clear FD_CLOEXEC")?;
-
-            fd
-        };
+        let fd = memfd_create("nix-secrets-edit", MFdFlags::empty())
+            .wrap_err("Failed to create a file descriptor")?;
 
         let raw_fd = fd.as_raw_fd();
         let mut mem_file = File::from(fd);
@@ -430,11 +370,7 @@ fn edit_in_ram(initial_data: &[u8], editor: &str) -> Result<Zeroizing<Vec<u8>>> 
             .wrap_err("Failed to write secret")?;
         mem_file.flush()?;
 
-        #[cfg(target_os = "linux")]
         let target = format!("/proc/self/fd/{raw_fd}");
-        #[cfg(target_os = "macos")]
-        let target = format!("/dev/fd/{raw_fd}");
-
         return editor_hook(&target, editor);
     }
 
