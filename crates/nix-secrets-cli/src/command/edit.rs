@@ -313,19 +313,9 @@ fn setup_macos_ramdisk(min_bytes: usize) -> Result<(PathBuf, String)> {
     let res = (|| -> Result<PathBuf> {
         let mount_dir =
             mkdtemp("/tmp/nix-secrets-XXXXXX").wrap_err("Failed to create mountpoint")?;
-        let mount_path = mount_dir
-            .to_str()
-            .ok_or_eyre("Failed to parse mount path")?;
 
         let erase = Command::new("diskutil")
-            .args([
-                "eraseVolume",
-                "HFS+",
-                "nix-secrets",
-                "-mountPoint",
-                mount_path,
-                &dev,
-            ])
+            .args(["eraseVolume", "HFS+", "nix-secrets", &dev])
             .output()
             .wrap_err("Failed to run diskutil")?;
 
