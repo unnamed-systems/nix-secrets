@@ -1,11 +1,11 @@
 use crate::Result;
-use clap::ValueEnum;
 use eyre::Context;
 use nix::unistd::{Gid, Group, Uid, User};
 use serde::{Deserialize, Serialize, Serializer, ser::SerializeMap};
 use std::{
-    fmt::{self},
+    fmt::{self, Display},
     path::PathBuf,
+    str::FromStr,
 };
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
@@ -65,13 +65,55 @@ impl Serialize for ManifestOptions {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash, ValueEnum)]
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleSystemFeatures {
+    pub name: String,
+    pub use_runtime_dir: bool,
+    pub use_ramfs: bool,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]
 #[serde(rename_all = "kebab-case")]
 pub enum ModuleSystem {
     HomeManager,
     Nixos,
     NixDarwin,
     Hjem,
+    #[serde(untagged)]
+    Unknown(ModuleSystemFeatures),
+}
+
+impl FromStr for ModuleSystem {
+    type Err = std::convert::Infallible;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        Ok(match s {
+            "home-manager" => Self::HomeManager,
+            "nixos" => Self::Nixos,
+            "nix-darwin" => Self::NixDarwin,
+            "hjem" => Self::Hjem,
+            unknown => Self::Unknown(ModuleSystemFeatures {
+                name: unknown.to_string(),
+                use_runtime_dir: false,
+                use_ramfs: false,
+            }),
+        })
+    }
+}
+
+impl Display for ModuleSystem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            Self::HomeManager => "home-manager".to_owned(),
+            Self::Nixos => "nixos".to_owned(),
+            Self::NixDarwin => "nix-darwin".to_owned(),
+            Self::Hjem => "hjem".to_owned(),
+            Self::Unknown(unknown) => unknown.name.clone(),
+        };
+
+        write!(f, "{s}")
+    }
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, Hash)]

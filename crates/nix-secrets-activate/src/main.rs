@@ -29,7 +29,7 @@ use nix_secrets_core::{
     age::{get_identities_paths, trim_newlines},
     file::PathBufExt as _,
     log::init_logger,
-    model::{ActivationMethod, Manifest},
+    model::{ActivationMethod, Manifest, ModuleSystemFeatures},
 };
 
 #[cfg(target_os = "linux")]
@@ -659,13 +659,20 @@ fn runtime_directory() -> Result<String> {
 
 fn get_generation_directory(module_system: &ModuleSystem, base_dir: &str) -> Result<PathBuf> {
     match module_system {
-        ModuleSystem::HomeManager | ModuleSystem::Hjem => {
+        ModuleSystem::HomeManager
+        | ModuleSystem::Hjem
+        | ModuleSystem::Unknown(ModuleSystemFeatures {
+            use_runtime_dir: true,
+            ..
+        }) => {
             let runtime_dir = runtime_directory()?;
 
             let result = PathBuf::from(base_dir.replace("{{RUNTIME_DIR}}", &runtime_dir));
             Ok(result)
         }
-        ModuleSystem::Nixos | ModuleSystem::NixDarwin => Ok(PathBuf::from(base_dir)),
+        ModuleSystem::Nixos | ModuleSystem::NixDarwin | ModuleSystem::Unknown(_) => {
+            Ok(PathBuf::from(base_dir))
+        }
     }
 }
 
@@ -919,9 +926,14 @@ fn mount_secret_fs(mountpoint: &Path, module_system: &ModuleSystem) -> Result<()
 
     if matches!(
         module_system,
-        ModuleSystem::HomeManager | ModuleSystem::Hjem
+        ModuleSystem::HomeManager
+            | ModuleSystem::Hjem
+            | ModuleSystem::Unknown(ModuleSystemFeatures {
+                use_ramfs: false,
+                ..
+            })
     ) {
-        trace!("ramfs not supported on home-manager. Skipping."); // TODO: maybe tmpfs?
+        trace!("ramfs not supported on {}. Skipping.", module_system); // TODO: maybe tmpfs?
         return Ok(());
     }
 

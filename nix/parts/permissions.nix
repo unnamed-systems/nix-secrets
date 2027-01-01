@@ -98,6 +98,15 @@ in
           config.home.username
         else if moduleSystem == "hjem" then
           config.user
+        else if
+          (
+            !builtins.elem moduleSystem [
+              "nix-darwin"
+              "nixos"
+            ]
+          )
+        then
+          builtins.warn "Unknown module system ${moduleSystem}: make sure to define a valid defaultOwner." 0
         else
           0;
       defaultText =
@@ -131,6 +140,15 @@ in
         else if moduleSystem == "hjem" then
           config._module.specialArgs.osConfig.users.users.${config.user}.group
             or (throw "cannot determine the default group in standalone Hjem: set `security.nix-secrets.defaultGroup` explicitly")
+        else if
+          (
+            !builtins.elem moduleSystem [
+              "nix-darwin"
+              "nixos"
+            ]
+          )
+        then
+          builtins.warn "Unknown module system ${moduleSystem}: make sure to define a valid defaultGroup." 0
         else
           0;
       defaultText =
